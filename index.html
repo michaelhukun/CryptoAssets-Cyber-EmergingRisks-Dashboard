@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Risk Dashboard</title>
-<meta name="claude:search" content="A risk-manager dashboard tracking whether frontier AI and quantum computing threaten ECDSA-signed crypto assets (BTC, ETH, SOL, ADA, DOT, POL, TRX, BNB, XRP). Toggle between an AI-cryptanalysis risk view and a quantum-computing risk view, request a data refresh, add a new blockchain (shows instantly as a pending card), or remove one. Shows per-asset readiness scores and roadmaps, an AI-cryptanalysis timeline, quantum hardware qubit-count progress, and qubits needed to break each curve. Looks like a plain tabbed analyst dashboard with cards, bar charts, timelines and a controls toolbar, no platform chrome.">
+<meta name="claude:search" content="A risk-manager dashboard tracking whether frontier AI and quantum computing threaten ECDSA-signed crypto assets (BTC, ETH, SOL, ADA, DOT, POL, TRX, BNB, XRP). Toggle between an AI-cryptanalysis risk view and a quantum-computing risk view, or remove an asset card. Shows per-asset readiness scores and roadmaps, an AI-cryptanalysis timeline, quantum hardware qubit-count progress, and qubits needed to break each curve. Looks like a plain tabbed analyst dashboard with cards, bar charts and timelines, large tab labels, no platform chrome.">
 <style>
   :root{
     --color-fg:#2b2620; --color-fg-muted:#766b5e; --color-bg:#f6f1e9; --color-panel:#ffffff; --color-border-line:#e6dfd3;
@@ -126,26 +126,12 @@
   <div class="hero">
     <h1>ECDSA Quantum &amp; AI Cryptanalysis Risk Monitor</h1>
     <p id="headline">—</p>
-    <p class="control-note" id="pending-summary" style="margin:4px 0 0 0"></p>
     <div class="asof">Curated research snapshot, not a live feed &middot; compiled 2026-12-28 &middot; sources cited throughout &middot; plain page, no platform toolbar</div>
   </div>
 
   <div class="controls-bar">
-    <div class="controls-group">
-      <button class="btn" id="btn-refresh" type="button">Request data refresh</button>
-      <button class="btn" id="btn-add-asset" type="button" aria-expanded="false" aria-controls="add-asset-form">Add blockchain&hellip;</button>
-    </div>
     <div class="control-note" id="controls-status">—</div>
   </div>
-
-  <form class="card inline-form" id="add-asset-form" hidden style="margin-bottom: var(--cds-gap-lg)">
-    <label class="control-note" for="new-asset-ticker">Ticker</label>
-    <input type="text" id="new-asset-ticker" maxlength="12" placeholder="e.g. LTC" required>
-    <label class="control-note" for="new-asset-name">Name</label>
-    <input type="text" id="new-asset-name" maxlength="48" placeholder="e.g. Litecoin" required>
-    <button class="btn" type="submit">Add to pending research</button>
-    <span class="control-note">Appears below immediately as a pending-research card; ask Claude to research it next.</span>
-  </form>
 
   <div class="tabs" role="tablist">
     <button class="tab-btn" id="tab-btn-overview" role="tab" aria-selected="true" aria-controls="overview" data-tab="overview">Overview</button>
@@ -247,22 +233,11 @@
       </div>
     </div>
 
-    <div>
-      <h2 class="section-title">Pending research</h2>
-      <p class="section-sub">Blockchains added with "Add blockchain" above, not yet researched and scored. Ask Claude to research these to turn them into full entries above.</p>
-      <div class="card table-wrap">
-        <table class="rmtable">
-          <thead><tr><th>Ticker</th><th>Name</th><th>Requested</th><th>Status</th></tr></thead>
-          <tbody id="pending-assets-body"></tbody>
-        </table>
-        <p class="control-note" id="pending-assets-empty" style="margin-top:8px"></p>
-      </div>
-    </div>
   </section>
 
   <details class="foot">
     <summary>Methodology, caveats &amp; how to keep this current</summary>
-    <p>All figures here were gathered by web research on 2026-12-28 and entered as fixed data in this page — it cannot reach the external web itself (the sandbox it runs in blocks outside network calls), so "Request data refresh" only logs a timestamped request for Claude to act on in chat; it does not re-fetch anything live. Readiness scores (Overview) are this analyst's own 0–100 estimate, not an official metric; an independent third-party tracker (qrindex.org) is cited separately where available. Dates marked "planned" are targets stated by a project, not confirmed completions. Quantum-hardware figures are mostly vendor press releases rather than independently audited benchmarks, and physical/logical qubit counts are not directly comparable across architectures. Pending-research requests and removed assets are saved to this page's own database and stay available on later visits, for everyone who can open it. Each asset card has a Remove button (click twice to confirm): for a pending request it deletes the request outright; for a researched asset it only hides it from this page (the underlying research isn't lost - ask Claude to bring it back). This is a plain page, not built from the Claude Data dashboard type, specifically so it carries no "Ask Claude" / "Comment" toolbar.</p>
+    <p>All figures here were gathered by web research on 2026-12-28 and entered as fixed data in this page — it cannot reach the external web itself (the sandbox it runs in blocks outside network calls). Readiness scores (Overview) are this analyst's own 0–100 estimate, not an official metric; an independent third-party tracker (qrindex.org) is cited separately where available. Dates marked "planned" are targets stated by a project, not confirmed completions. Quantum-hardware figures are mostly vendor press releases rather than independently audited benchmarks, and physical/logical qubit counts are not directly comparable across architectures. Removed assets are saved to this page's own database where that is available, and stay available on later visits for everyone who can open it. Each asset card has a Remove button (click twice to confirm), which hides it from this page (the underlying research isn't lost - ask Claude to bring it back). This is a plain page, not built from the Claude Data dashboard type, specifically so it carries no "Ask Claude" / "Comment" toolbar.</p>
   </details>
 
 </div>
@@ -361,7 +336,7 @@
   ];
 
   // ============ live state (backed by the db capability) ============
-  var requested = [], refreshLog = [], hidden = [];
+  var hidden = [];
   var db = null, userCap = null;
   var localStatus = null;
 
@@ -382,21 +357,10 @@
       return (ps && ps[id] && ps[id].name) || 'Unnamed viewer';
     } catch (e) { return 'Unknown viewer'; }
   }
-  function toPendingAsset(d){
-    return {
-      id: d.ticker, ticker: d.ticker, name: d.name, pending: true,
-      signature_scheme: 'Not yet researched', curve: '—',
-      readiness_score: null, stage: 'Pending research',
-      target_window: '—', lead_candidate: '—',
-      notes: 'Added via "Add blockchain" on ' + String(d.requested_at||'').slice(0,10) + '. Ask Claude to research this asset to replace this placeholder with real data.',
-      source_name: 'User-submitted request', source_url: ''
-    };
-  }
   function allAssets(){
     var hiddenIds = {};
     hidden.forEach(function(h){ hiddenIds[h.id] = true; });
-    var merged = ASSETS.concat(requested.map(toPendingAsset));
-    return merged.filter(function(d){ return !hiddenIds[d.id]; });
+    return ASSETS.filter(function(d){ return !hiddenIds[d.id]; });
   }
   function scoreColor(score){
     if (score >= 45) return 'var(--color-ok)';
@@ -428,45 +392,7 @@
   riskBtns.ai.addEventListener('click', function(){ showRisk('ai'); });
   riskBtns.quantum.addEventListener('click', function(){ showRisk('quantum'); });
 
-  // ============ controls: refresh / add / delete ============
-
-  document.getElementById('btn-refresh').addEventListener('click', async function(){
-    var btn = this; btn.disabled = true;
-    try {
-      if (!db) { setStatus('Could not log the request: no database access in this view.'); return; }
-      var at = nowIso();
-      await db.doc('data/team/refresh_log/' + newId()).set({ at: at, note: 'Requested from dashboard controls' });
-      setStatus('Refresh requested at ' + at.slice(0,16).replace('T',' ') + ' UTC — ask Claude in chat to act on it.');
-    } catch (e) {
-      setStatus('Could not log the request: ' + (e && e.message ? e.message : 'unknown error') + '.');
-    } finally { btn.disabled = false; }
-  });
-
-  var addForm = document.getElementById('add-asset-form');
-  document.getElementById('btn-add-asset').addEventListener('click', function(){
-    var open = addForm.hidden;
-    addForm.hidden = !open;
-    this.setAttribute('aria-expanded', String(open));
-    if (open) document.getElementById('new-asset-ticker').focus();
-  });
-  addForm.addEventListener('submit', async function(ev){
-    ev.preventDefault();
-    var tickerEl = document.getElementById('new-asset-ticker');
-    var nameEl = document.getElementById('new-asset-name');
-    var ticker = tickerEl.value.trim().toUpperCase();
-    var name = nameEl.value.trim();
-    if (!ticker || !name) return;
-    try {
-      if (!db) { setStatus('Could not save the request: no database access in this view.'); return; }
-      await db.doc('data/team/requested_assets/' + ticker).set({ ticker: ticker, name: name, requested_at: nowIso(), status: 'pending' });
-      setStatus(ticker + ' added — see it below as a pending-research card. Ask Claude to research it next.');
-      tickerEl.value = ''; nameEl.value = '';
-      addForm.hidden = true;
-      document.getElementById('btn-add-asset').setAttribute('aria-expanded', 'false');
-    } catch (e) {
-      setStatus('Could not save the request: ' + (e && e.message ? e.message : 'unknown error') + '.');
-    }
-  });
+  // ============ controls: delete ============
 
   function wireDeleteButtons(container){
     container.querySelectorAll('.btn-delete').forEach(function(btn){
@@ -478,18 +404,13 @@
           setTimeout(function(){ if (btn.dataset.armed === '1'){ btn.dataset.armed = '0'; btn.textContent = btn.dataset.orig; } }, 4000);
           return;
         }
-        var id = btn.dataset.id, ticker = btn.dataset.ticker, pending = btn.dataset.pending === '1';
+        var id = btn.dataset.id, ticker = btn.dataset.ticker;
         btn.disabled = true;
         try {
           if (!db) { setStatus('Could not remove ' + ticker + ': no database access in this view.'); return; }
-          if (pending) {
-            await db.doc('data/team/requested_assets/' + id).delete();
-            setStatus(ticker + ' removed.');
-          } else {
-            var by = await viewerName();
-            await db.doc('data/team/hidden_assets/' + id).set({ id: id, ticker: ticker, hidden_at: nowIso(), by: by });
-            setStatus(ticker + ' removed from this page. Its research stays on file; ask Claude to bring it back if you want it restored.');
-          }
+          var by = await viewerName();
+          await db.doc('data/team/hidden_assets/' + id).set({ id: id, ticker: ticker, hidden_at: nowIso(), by: by });
+          setStatus(ticker + ' removed from this page. Its research stays on file; ask Claude to bring it back if you want it restored.');
         } catch (e) {
           setStatus('Could not remove ' + ticker + ': ' + (e && e.message ? e.message : 'unknown error') + '.');
           btn.disabled = false;
@@ -498,7 +419,7 @@
     });
   }
 
-  // ============ render: headline / controls-status / pending-summary ============
+  // ============ render: headline / controls-status ============
   function renderHeadline(){
     var rows = ASSETS;
     var best = rows.slice().sort(function(a,b){ return b.readiness_score - a.readiness_score; })[0];
@@ -506,21 +427,9 @@
     document.getElementById('headline').textContent = 'Tracking post-quantum migration progress for BTC, ETH, SOL, ADA, DOT, POL, TRX, BNB and XRP (all signed with ECDSA or the closely related EdDSA over 256-bit curves), against frontier-AI cryptanalysis claims and quantum-hardware progress. ' +
       best.ticker + ' leads readiness (' + best.readiness_score + '/100); ' + worst.ticker + ' trails (' + worst.readiness_score + '/100). No asset in scope has deployed a live post-quantum signature scheme on mainnet.';
   }
-  function renderPendingSummary(){
-    var el = document.getElementById('pending-summary');
-    if (!requested.length) { el.textContent = ''; return; }
-    var tickers = requested.map(function(d){ return d.ticker; }).join(', ');
-    el.textContent = requested.length + ' blockchain(s) added and pending research: ' + tickers + '. They appear below as placeholder cards until researched.';
-  }
   function renderControlsStatus(){
     var el = document.getElementById('controls-status');
-    if (localStatus) { el.textContent = localStatus; return; }
-    if (refreshLog.length) {
-      var latest = refreshLog.slice().sort(function(a,b){ return String(b.at).localeCompare(String(a.at)); })[0];
-      el.textContent = 'Data last researched by Claude: 2026-12-28. Last refresh requested: ' + String(latest.at).slice(0,16).replace('T',' ') + ' UTC.';
-    } else {
-      el.textContent = 'Data last researched by Claude: 2026-12-28. No refresh requested yet.';
-    }
+    el.textContent = localStatus || 'Data last researched by Claude: 2026-12-28.';
   }
 
   // ============ render: readiness chart ============
@@ -581,7 +490,7 @@
         '<div class="meta-line"><b>Target window:</b> ' + esc(d.target_window) + '</div>' +
         '<div class="notes">' + esc(d.notes) + '</div>' +
         srcHtml +
-        '<button type="button" class="btn-delete" data-id="' + esc(d.id) + '" data-ticker="' + esc(d.ticker) + '" data-pending="' + (d.pending ? '1' : '0') + '">Remove</button>';
+        '<button type="button" class="btn-delete" data-id="' + esc(d.id) + '" data-ticker="' + esc(d.ticker) + '">Remove</button>';
       el.appendChild(card);
     });
     wireDeleteButtons(el);
@@ -769,27 +678,12 @@
       el.appendChild(tr);
     });
   }
-  function renderPendingAssetsBody(){
-    var el = document.getElementById('pending-assets-body');
-    el.innerHTML = '';
-    requested.slice().sort(function(a,b){ return String(b.requested_at).localeCompare(String(a.requested_at)); }).forEach(function(d){
-      var tr = document.createElement('tr');
-      tr.innerHTML = '<td>' + esc(d.ticker) + '</td><td>' + esc(d.name) + '</td>' +
-        '<td style="white-space:nowrap">' + esc(String(d.requested_at||'').slice(0,10)) + '</td>' +
-        '<td><span class="pending-badge">' + esc(d.status||'pending') + '</span></td>';
-      el.appendChild(tr);
-    });
-    document.getElementById('pending-assets-empty').textContent = requested.length ? '' : 'No pending requests.';
-  }
-
   // ============ render everything that depends on live state ============
   function renderLiveDependent(){
-    renderPendingSummary();
     renderControlsStatus();
     renderReadinessChart();
     renderAssetCards();
     renderSchemeBody();
-    renderPendingAssetsBody();
   }
 
   function renderStaticOnce(){
@@ -815,16 +709,8 @@
   (async function boot(){
     try { db = (window.claude && window.claude.use) ? await window.claude.use('db') : null; } catch (e) { db = null; }
     try { userCap = (window.claude && window.claude.use) ? await window.claude.use('user') : null; } catch (e) { userCap = null; }
-    if (!db) { setStatus('This view has no database access, so Request/Add/Remove will not persist.'); return; }
+    if (!db) { setStatus('This view has no database access, so Remove will not persist.'); return; }
     try {
-      db.collection('data/team/requested_assets').onSnapshot(function(docs){
-        requested = (docs || []).map(function(d){ return d.data || d; });
-        renderLiveDependent();
-      });
-      db.collection('data/team/refresh_log').onSnapshot(function(docs){
-        refreshLog = (docs || []).map(function(d){ return d.data || d; });
-        renderControlsStatus();
-      });
       db.collection('data/team/hidden_assets').onSnapshot(function(docs){
         hidden = (docs || []).map(function(d){ return d.data || d; });
         renderLiveDependent();
