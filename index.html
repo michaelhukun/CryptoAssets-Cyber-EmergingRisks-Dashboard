@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Risk Dashboard</title>
-<meta name="claude:search" content="A risk-manager dashboard tracking whether frontier AI and quantum computing threaten ECDSA-signed crypto assets (BTC, ETH, SOL, ADA, DOT, POL, TRX, BNB, XRP). Toggle between an AI-cryptanalysis risk view and a quantum-computing risk view, save dated readiness snapshots attributed by viewer name, request a data refresh, add a new blockchain (shows instantly as a pending card), or remove one. Shows per-asset readiness scores and roadmaps, an AI-cryptanalysis timeline, quantum hardware qubit-count progress, and qubits needed to break each curve. Looks like a plain tabbed analyst dashboard with cards, bar charts, timelines and a controls toolbar, no platform chrome.">
+<meta name="claude:search" content="A risk-manager dashboard tracking whether frontier AI and quantum computing threaten ECDSA-signed crypto assets (BTC, ETH, SOL, ADA, DOT, POL, TRX, BNB, XRP). Toggle between an AI-cryptanalysis risk view and a quantum-computing risk view, request a data refresh, add a new blockchain (shows instantly as a pending card), or remove one. Shows per-asset readiness scores and roadmaps, an AI-cryptanalysis timeline, quantum hardware qubit-count progress, and qubits needed to break each curve. Looks like a plain tabbed analyst dashboard with cards, bar charts, timelines and a controls toolbar, no platform chrome.">
 <style>
   :root{
     --color-fg:#2b2620; --color-fg-muted:#766b5e; --color-bg:#f6f1e9; --color-panel:#ffffff; --color-border-line:#e6dfd3;
@@ -35,8 +35,8 @@
   .hero p{ color: var(--color-fg-muted); font-size: var(--cds-font-size-body); margin: 0; max-width: 760px; }
   .asof{ font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-xs); }
 
-  .tabs{ display:flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); margin-bottom: var(--cds-gap-lg); flex-wrap: wrap; }
-  .tab-btn{ font-family: var(--font-sans); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); background: none; border: none; padding: var(--cds-pad-sm) var(--cds-pad-md); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs{ display:flex; gap: var(--cds-gap-md); border-bottom: 2px solid var(--color-border-line); margin-bottom: var(--cds-gap-lg); flex-wrap: wrap; }
+  .tab-btn{ font-family: var(--font-sans); font-size: 22px; font-weight: 800; letter-spacing: .01em; color: var(--color-fg-muted); background: none; border: none; padding: 14px 6px; cursor: pointer; border-bottom: 4px solid transparent; margin-bottom: -2px; }
   .tab-btn:hover{ color: var(--color-fg); }
   .tab-btn[aria-selected="true"]{ color: var(--color-fg); border-bottom-color: var(--color-fg); }
   .tab-btn:focus-visible{ outline: 2px solid var(--color-fg); outline-offset: 2px; }
@@ -132,7 +132,6 @@
 
   <div class="controls-bar">
     <div class="controls-group">
-      <button class="btn" id="btn-snapshot" type="button">Save dated snapshot</button>
       <button class="btn" id="btn-refresh" type="button">Request data refresh</button>
       <button class="btn" id="btn-add-asset" type="button" aria-expanded="false" aria-controls="add-asset-form">Add blockchain&hellip;</button>
     </div>
@@ -168,21 +167,6 @@
       <div class="grid-auto" id="asset-cards"></div>
     </div>
 
-    <div>
-      <h2 class="section-title">Snapshot history</h2>
-      <p class="section-sub">Readiness scores change slowly — "Save dated snapshot" above records today's scores, who saved them and when, so you can retrieve any past snapshot on a later visit. Snapshots are saved for everyone who can open this page; it cannot see a viewer's IP address, so saves are attributed by viewer name instead.</p>
-      <div class="card table-wrap">
-        <div style="display:flex; gap: var(--cds-gap-sm); align-items:center; margin-bottom: var(--cds-gap-md); flex-wrap:wrap;">
-          <label class="control-note" for="snapshot-select">View a saved snapshot</label>
-          <select class="ui-select" id="snapshot-select" aria-label="Choose a saved snapshot"></select>
-        </div>
-        <table class="rmtable">
-          <thead><tr><th>Asset</th><th>Readiness score</th></tr></thead>
-          <tbody id="snapshot-detail"></tbody>
-        </table>
-        <p class="control-note" id="snapshot-empty" style="margin-top:8px"></p>
-      </div>
-    </div>
   </section>
 
   <!-- ===================== SPEARS ===================== -->
@@ -278,7 +262,7 @@
 
   <details class="foot">
     <summary>Methodology, caveats &amp; how to keep this current</summary>
-    <p>All figures here were gathered by web research on 2026-12-28 and entered as fixed data in this page — it cannot reach the external web itself (the sandbox it runs in blocks outside network calls), so "Request data refresh" only logs a timestamped request for Claude to act on in chat; it does not re-fetch anything live. Readiness scores (Overview) are this analyst's own 0–100 estimate, not an official metric; an independent third-party tracker (qrindex.org) is cited separately where available. Dates marked "planned" are targets stated by a project, not confirmed completions. Quantum-hardware figures are mostly vendor press releases rather than independently audited benchmarks, and physical/logical qubit counts are not directly comparable across architectures. Snapshots, pending-research requests and removed assets are saved to this page's own database and stay available on later visits, for everyone who can open it. Snapshots record the saving viewer's name, not their IP address: this sandboxed page has no way to read a visitor's IP. Each asset card has a Remove button (click twice to confirm): for a pending request it deletes the request outright; for a researched asset it only hides it from this page (the underlying research isn't lost - ask Claude to bring it back). This is a plain page, not built from the Claude Data dashboard type, specifically so it carries no "Ask Claude" / "Comment" toolbar.</p>
+    <p>All figures here were gathered by web research on 2026-12-28 and entered as fixed data in this page — it cannot reach the external web itself (the sandbox it runs in blocks outside network calls), so "Request data refresh" only logs a timestamped request for Claude to act on in chat; it does not re-fetch anything live. Readiness scores (Overview) are this analyst's own 0–100 estimate, not an official metric; an independent third-party tracker (qrindex.org) is cited separately where available. Dates marked "planned" are targets stated by a project, not confirmed completions. Quantum-hardware figures are mostly vendor press releases rather than independently audited benchmarks, and physical/logical qubit counts are not directly comparable across architectures. Pending-research requests and removed assets are saved to this page's own database and stay available on later visits, for everyone who can open it. Each asset card has a Remove button (click twice to confirm): for a pending request it deletes the request outright; for a researched asset it only hides it from this page (the underlying research isn't lost - ask Claude to bring it back). This is a plain page, not built from the Claude Data dashboard type, specifically so it carries no "Ask Claude" / "Comment" toolbar.</p>
   </details>
 
 </div>
@@ -377,7 +361,7 @@
   ];
 
   // ============ live state (backed by the db capability) ============
-  var requested = [], snapshots = [], refreshLog = [], hidden = [];
+  var requested = [], refreshLog = [], hidden = [];
   var db = null, userCap = null;
   var localStatus = null;
 
@@ -444,24 +428,7 @@
   riskBtns.ai.addEventListener('click', function(){ showRisk('ai'); });
   riskBtns.quantum.addEventListener('click', function(){ showRisk('quantum'); });
 
-  // ============ controls: snapshot / refresh / add / delete ============
-  document.getElementById('btn-snapshot').addEventListener('click', async function(){
-    var btn = this; btn.disabled = true;
-    try {
-      var scored = allAssets().filter(function(d){ return d.readiness_score != null; });
-      if (!scored.length) { setStatus('Nothing scored yet to snapshot.'); return; }
-      if (!db) { setStatus('Saving needs database access, which this page does not have.'); return; }
-      var at = nowIso();
-      var by = await viewerName();
-      var writes = scored.map(function(d){
-        return db.doc('data/team/snapshots/' + newId()).set({ at: at, by: by, asset_id: d.id, ticker: d.ticker, score: d.readiness_score });
-      });
-      await Promise.all(writes);
-      setStatus('Snapshot saved at ' + at.slice(0,16).replace('T',' ') + ' UTC by ' + by + '.');
-    } catch (e) {
-      setStatus('Snapshot not saved: ' + (e && e.message ? e.message : 'unknown error') + '.');
-    } finally { btn.disabled = false; }
-  });
+  // ============ controls: refresh / add / delete ============
 
   document.getElementById('btn-refresh').addEventListener('click', async function(){
     var btn = this; btn.disabled = true;
@@ -618,36 +585,6 @@
       el.appendChild(card);
     });
     wireDeleteButtons(el);
-  }
-
-  // ============ render: snapshot select + detail ============
-  var snapshotSelectEl = document.getElementById('snapshot-select');
-  snapshotSelectEl.addEventListener('change', renderSnapshotDetail);
-  function renderSnapshotSelect(){
-    var groups = {};
-    snapshots.forEach(function(d){ groups[d.at] = { at: d.at, by: d.by || 'Unknown viewer' }; });
-    var keys = Object.keys(groups).sort().reverse();
-    var current = snapshotSelectEl.value;
-    snapshotSelectEl.innerHTML = '';
-    keys.forEach(function(at){
-      var grp = groups[at];
-      var label = String(at).slice(0,16).replace('T',' ') + ' UTC — ' + grp.by;
-      snapshotSelectEl.appendChild(new Option(label, at));
-    });
-    if (current && keys.indexOf(current) !== -1) snapshotSelectEl.value = current;
-  }
-  function renderSnapshotDetail(){
-    var el = document.getElementById('snapshot-detail');
-    el.innerHTML = '';
-    if (!snapshots.length) { document.getElementById('snapshot-empty').textContent = 'No snapshots saved yet — use "Save dated snapshot" above.'; return; }
-    document.getElementById('snapshot-empty').textContent = '';
-    var pick = snapshotSelectEl.value;
-    var rows = snapshots.filter(function(d){ return d.at === pick; }).slice().sort(function(a,b){ return (b.score||0) - (a.score||0); });
-    rows.forEach(function(d){
-      var tr = document.createElement('tr');
-      tr.innerHTML = '<td>' + esc(d.ticker) + '</td><td style="font-variant-numeric:tabular-nums">' + esc(d.score) + '</td>';
-      el.appendChild(tr);
-    });
   }
 
   // ============ render: AI timeline ============
@@ -851,8 +788,6 @@
     renderControlsStatus();
     renderReadinessChart();
     renderAssetCards();
-    renderSnapshotSelect();
-    renderSnapshotDetail();
     renderSchemeBody();
     renderPendingAssetsBody();
   }
@@ -880,14 +815,10 @@
   (async function boot(){
     try { db = (window.claude && window.claude.use) ? await window.claude.use('db') : null; } catch (e) { db = null; }
     try { userCap = (window.claude && window.claude.use) ? await window.claude.use('user') : null; } catch (e) { userCap = null; }
-    if (!db) { setStatus('This view has no database access, so Save/Request/Add/Remove will not persist.'); return; }
+    if (!db) { setStatus('This view has no database access, so Request/Add/Remove will not persist.'); return; }
     try {
       db.collection('data/team/requested_assets').onSnapshot(function(docs){
         requested = (docs || []).map(function(d){ return d.data || d; });
-        renderLiveDependent();
-      });
-      db.collection('data/team/snapshots').onSnapshot(function(docs){
-        snapshots = (docs || []).map(function(d){ return d.data || d; });
         renderLiveDependent();
       });
       db.collection('data/team/refresh_log').onSnapshot(function(docs){
