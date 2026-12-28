@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk Dashboard</title>
+<meta name="claude:search" content="A risk-manager dashboard tracking whether frontier AI and quantum computing threaten ECDSA-signed crypto assets (BTC, ETH, SOL, ADA, DOT, POL, TRX, BNB, XRP). Toggle between an AI-cryptanalysis risk view and a quantum-computing risk view, save dated readiness snapshots attributed by viewer name, request a data refresh, add a new blockchain (shows instantly as a pending card), or remove one. Shows per-asset readiness scores and roadmaps, an AI-cryptanalysis timeline, quantum hardware qubit-count progress, and qubits needed to break each curve. Looks like a plain tabbed analyst dashboard with cards, bar charts, timelines and a controls toolbar, no platform chrome.">
+<style>
+  :root{
+    --color-fg:#2b2620; --color-fg-muted:#766b5e; --color-bg:#f6f1e9; --color-panel:#ffffff; --color-border-line:#e6dfd3;
+    --color-ok:#006300; --color-warn:#734500; --color-bad:#8e2626;
+    --cds-pad-sm:8px; --cds-pad-md:12px; --cds-pad-lg:20px;
+    --cds-gap-xs:6px; --cds-gap-sm:10px; --cds-gap-md:16px; --cds-gap-lg:24px; --cds-gap-xl:32px;
+    --cds-radius:10px; --cds-font-size-caption:12px; --cds-font-size-body:14px; --cds-font-size-heading:18px; --cds-font-size-title:28px;
+    --cds-font-weight-medium:600; --cds-dur-slow:.4s; --cds-ease-out:ease;
+    --cds-chart-grid:#e6dfd3; --cds-chart-axis:#e6dfd3; --cds-chart-reference:#766b5e; --cds-text-secondary:#766b5e;
+    --cds-surface-popover:#ffffff; --cds-border:#e6dfd3; --cds-shadow-popover:0 2px 10px rgba(0,0,0,.15);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --font-serif: Georgia, "Times New Roman", serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --color-fg:#f0efec; --color-fg-muted:#898781; --color-bg:#14110d; --color-panel:#221d17; --color-border-line:#272726;
+      --color-ok:#25b020; --color-warn:#db9300; --color-bad:#ec7e7e;
+      --cds-chart-grid:#272726; --cds-chart-axis:#272726; --cds-chart-reference:#898781; --cds-text-secondary:#898781;
+      --cds-surface-popover:#221d17; --cds-border:#272726; --cds-shadow-popover:0 2px 10px rgba(0,0,0,.4);
+    }
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; background: var(--color-bg); }
+  body{ font-family: var(--font-sans); color: var(--color-fg); }
+  .wrap{ max-width: 1180px; margin: 0 auto; padding: var(--cds-pad-lg); }
+  .hero{ margin-bottom: var(--cds-gap-lg); }
+  .hero h1{ font-family: var(--font-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-xs) 0; }
+  .hero p{ color: var(--color-fg-muted); font-size: var(--cds-font-size-body); margin: 0; max-width: 760px; }
+  .asof{ font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-xs); }
+
+  .tabs{ display:flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); margin-bottom: var(--cds-gap-lg); flex-wrap: wrap; }
+  .tab-btn{ font-family: var(--font-sans); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); background: none; border: none; padding: var(--cds-pad-sm) var(--cds-pad-md); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab-btn:hover{ color: var(--color-fg); }
+  .tab-btn[aria-selected="true"]{ color: var(--color-fg); border-bottom-color: var(--color-fg); }
+  .tab-btn:focus-visible{ outline: 2px solid var(--color-fg); outline-offset: 2px; }
+
+  section.view{ display:flex; flex-direction:column; gap: var(--cds-gap-xl); }
+  section.view[hidden]{ display:none; }
+
+  h2.section-title{ font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm) 0; }
+  .section-sub{ color: var(--color-fg-muted); font-size: var(--cds-font-size-body); margin: 0 0 var(--cds-gap-md) 0; max-width: 820px; }
+
+  .card{ background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+
+  .grid-auto{ display:grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: var(--cds-gap-md); }
+
+  .asset-card{ display:flex; flex-direction:column; gap: var(--cds-gap-sm); }
+  .asset-head{ display:flex; align-items:baseline; justify-content:space-between; gap: var(--cds-gap-sm); }
+  .asset-ticker{ font-family: var(--font-serif); font-size: var(--cds-font-size-heading); }
+  .asset-name{ color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .gauge-row{ display:flex; align-items:center; gap: var(--cds-gap-sm); }
+  .gauge-track{ flex:1; height: 8px; border-radius: 999px; background: var(--cds-chart-grid); overflow:hidden; }
+  .gauge-fill{ height:100%; border-radius: 999px; transition: width var(--cds-dur-slow) var(--cds-ease-out); }
+  .gauge-num{ font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); min-width: 2.4em; text-align:right; }
+  .pill{ display:inline-block; font-size: var(--cds-font-size-caption); padding: 2px 8px; border-radius: 999px; border:1px solid var(--color-border-line); color: var(--color-fg-muted); width: fit-content; }
+  .meta-line{ font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .meta-line b{ color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+  .notes{ font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height:1.5; }
+  .src-link{ font-size: var(--cds-font-size-caption); }
+  .src-link a{ color: var(--color-fg-muted); }
+
+  .chart-card svg{ width:100%; height:auto; display:block; overflow: visible; }
+  .chart-card{ position:relative; }
+  .tooltip{ position:absolute; pointer-events:none; background: var(--cds-surface-popover); border:1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); max-width: 240px; opacity:0; transition: opacity .12s; z-index: 5; }
+  .axis text{ fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+  .grid-line{ stroke: var(--cds-chart-grid); stroke-dasharray: 2,3; }
+  .ref-line{ stroke: var(--cds-chart-reference); stroke-dasharray: 4,3; }
+
+  .timeline{ display:flex; flex-direction:column; gap: var(--cds-gap-md); }
+  .tl-item{ display:grid; grid-template-columns: 96px 1fr; gap: var(--cds-gap-md); align-items:start; }
+  .tl-date{ font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .tl-body{ border-left: 2px solid var(--color-border-line); padding-left: var(--cds-gap-md); padding-bottom: var(--cds-gap-sm); }
+  .tl-actor{ font-weight: var(--cds-font-weight-medium); }
+  .tl-event{ margin: 2px 0; }
+  .tl-target{ color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .verdict{ display:inline-block; margin-top:6px; font-size: var(--cds-font-size-caption); padding: 3px 9px; border-radius: 999px; }
+  .v-ok{ background: color-mix(in srgb, var(--color-ok) 18%, transparent); color: var(--color-ok); }
+  .v-warn{ background: color-mix(in srgb, var(--color-warn) 18%, transparent); color: var(--color-warn); }
+  .v-bad{ background: color-mix(in srgb, var(--color-bad) 18%, transparent); color: var(--color-bad); }
+
+  select.ui-select{ font-family: var(--font-sans); font-size: var(--cds-font-size-body); color: var(--color-fg); background-color: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) 28px var(--cds-pad-sm) var(--cds-pad-sm); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M0 0L5 6L10 0Z' fill='%23888'/></svg>"); background-repeat:no-repeat; background-position: right 10px center; appearance:none; -webkit-appearance:none; }
+
+  table.rmtable{ width:100%; border-collapse:collapse; font-size: var(--cds-font-size-body); }
+  table.rmtable th, table.rmtable td{ text-align:left; padding: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  table.rmtable th{ color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption); }
+  .status-chip{ font-size: var(--cds-font-size-caption); padding: 2px 8px; border-radius: 999px; border:1px solid var(--color-border-line); white-space:nowrap; }
+  .table-wrap{ overflow-x:auto; }
+
+  details.foot{ font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  details.foot summary{ cursor:pointer; font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
+
+  .controls-bar{ display:flex; flex-wrap:wrap; gap: var(--cds-gap-sm); align-items:center; justify-content:space-between; margin-bottom: var(--cds-gap-lg); padding: var(--cds-pad-md); background: var(--color-panel); border:1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+  .controls-group{ display:flex; flex-wrap:wrap; gap: var(--cds-gap-sm); align-items:center; }
+  .btn{ font-family: var(--font-sans); font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); cursor:pointer; }
+  .btn:hover{ border-color: var(--color-fg-muted); }
+  .btn:focus-visible{ outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .btn[disabled]{ opacity:.5; cursor:not-allowed; }
+  .control-note{ font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .inline-form{ display:flex; flex-wrap:wrap; gap: var(--cds-gap-xs); align-items:center; }
+  .inline-form input[type="text"]{ font-family: var(--font-sans); font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); width: 110px; }
+
+  .segmented{ display:inline-flex; border:1px solid var(--color-border-line); border-radius: 999px; padding: 2px; gap:2px; }
+  .seg-btn{ font-family: var(--font-sans); font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); background: none; border:none; border-radius: 999px; padding: 6px 14px; cursor:pointer; }
+  .seg-btn[aria-pressed="true"]{ background: var(--color-fg); color: var(--color-bg); }
+  .seg-btn:focus-visible{ outline: 2px solid var(--color-fg); outline-offset: 2px; }
+
+  .pending-badge{ font-size: var(--cds-font-size-caption); padding:2px 8px; border-radius:999px; background: color-mix(in srgb, var(--color-warn) 18%, transparent); color: var(--color-warn); width:fit-content; }
+
+  .btn-delete{ font-family: var(--font-sans); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); background: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 3px 10px; cursor:pointer; align-self:flex-start; }
+  .btn-delete:hover{ color: var(--color-bad); border-color: var(--color-bad); }
+  .btn-delete:focus-visible{ outline: 2px solid var(--color-fg); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce){ .gauge-fill{ transition:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <h1>ECDSA Quantum &amp; AI Cryptanalysis Risk Monitor</h1>
+    <p id="headline">—</p>
+    <p class="control-note" id="pending-summary" style="margin:4px 0 0 0"></p>
+    <div class="asof">Curated research snapshot, not a live feed &middot; compiled 2026-12-28 &middot; sources cited throughout &middot; plain page, no platform toolbar</div>
+  </div>
+
+  <div class="controls-bar">
+    <div class="controls-group">
+      <button class="btn" id="btn-snapshot" type="button">Save dated snapshot</button>
+      <button class="btn" id="btn-refresh" type="button">Request data refresh</button>
+      <button class="btn" id="btn-add-asset" type="button" aria-expanded="false" aria-controls="add-asset-form">Add blockchain&hellip;</button>
+    </div>
+    <div class="control-note" id="controls-status">—</div>
+  </div>
+
+  <form class="card inline-form" id="add-asset-form" hidden style="margin-bottom: var(--cds-gap-lg)">
+    <label class="control-note" for="new-asset-ticker">Ticker</label>
+    <input type="text" id="new-asset-ticker" maxlength="12" placeholder="e.g. LTC" required>
+    <label class="control-note" for="new-asset-name">Name</label>
+    <input type="text" id="new-asset-name" maxlength="48" placeholder="e.g. Litecoin" required>
+    <button class="btn" type="submit">Add to pending research</button>
+    <span class="control-note">Appears below immediately as a pending-research card; ask Claude to research it next.</span>
+  </form>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn" id="tab-btn-overview" role="tab" aria-selected="true" aria-controls="overview" data-tab="overview">Overview</button>
+    <button class="tab-btn" id="tab-btn-spears" role="tab" aria-selected="false" aria-controls="spears" data-tab="spears">Spears — attack progress</button>
+    <button class="tab-btn" id="tab-btn-shields" role="tab" aria-selected="false" aria-controls="shields" data-tab="shields">Shields — asset roadmaps</button>
+  </div>
+
+  <!-- ===================== OVERVIEW ===================== -->
+  <section class="view" id="overview" role="tabpanel" aria-labelledby="tab-btn-overview">
+    <div>
+      <h2 class="section-title">Post-quantum readiness, at a glance</h2>
+      <p class="section-sub">Each score is this analyst's 0–100 estimate of how far an asset's ecosystem has moved from "ECDSA/EdDSA only" toward a deployed, dated post-quantum migration — it blends deployment stage, breadth (wallets vs. consensus) and how firm the published timeline is. No chain in scope is quantum-resistant today.</p>
+      <div class="card">
+        <div id="readiness-chart" aria-label="Post-quantum readiness score by asset, 0 to 100, with pending (unscored) assets marked" role="img" style="min-height:260px"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="grid-auto" id="asset-cards"></div>
+    </div>
+
+    <div>
+      <h2 class="section-title">Snapshot history</h2>
+      <p class="section-sub">Readiness scores change slowly — "Save dated snapshot" above records today's scores, who saved them and when, so you can retrieve any past snapshot on a later visit. Snapshots are saved for everyone who can open this page; it cannot see a viewer's IP address, so saves are attributed by viewer name instead.</p>
+      <div class="card table-wrap">
+        <div style="display:flex; gap: var(--cds-gap-sm); align-items:center; margin-bottom: var(--cds-gap-md); flex-wrap:wrap;">
+          <label class="control-note" for="snapshot-select">View a saved snapshot</label>
+          <select class="ui-select" id="snapshot-select" aria-label="Choose a saved snapshot"></select>
+        </div>
+        <table class="rmtable">
+          <thead><tr><th>Asset</th><th>Readiness score</th></tr></thead>
+          <tbody id="snapshot-detail"></tbody>
+        </table>
+        <p class="control-note" id="snapshot-empty" style="margin-top:8px"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SPEARS ===================== -->
+  <section class="view" id="spears" hidden role="tabpanel" aria-labelledby="tab-btn-spears">
+
+    <div>
+      <h2 class="section-title">Risk factor</h2>
+      <p class="section-sub">Two distinct attack surfaces on ECDSA/EdDSA. They progress independently and on different timescales: frontier-AI cryptanalysis could in principle shortcut the classical math at any time; quantum attacks need a specific, not-yet-built scale of fault-tolerant hardware.</p>
+      <div class="segmented" role="tablist" aria-label="Risk factor">
+        <button class="seg-btn" id="seg-ai" role="tab" aria-pressed="true" data-risk="ai">a/cirg — Frontier-AI models on cryptography</button>
+        <button class="seg-btn" id="seg-quantum" role="tab" aria-pressed="false" data-risk="quantum">b/c/d — Quantum computing on cryptography</button>
+      </div>
+    </div>
+
+    <div id="risk-ai">
+      <h2 class="section-title">a — frontier-AI cryptanalysis attempts, classical and quantum</h2>
+      <p class="section-sub">Every verified, dated claim about AI-assisted cryptanalysis through Dec 2026 — against ECDSA/ECDLP directly and against other algorithms (lattice-based PQC, RSA) — including the CIRG (Cryptography Incident Review Group, cirg.org) review of Anthropic's lattice-cryptanalysis papers. <b>No credible source claims ECDSA itself has been broken</b>, classically or with AI assistance, and CIRG found the headline lattice result far short of breaking even the smallest post-quantum parameter sets.</p>
+      <div class="card">
+        <div class="timeline" id="ai-timeline"></div>
+      </div>
+    </div>
+
+    <div id="risk-quantum" hidden>
+      <div>
+        <h2 class="section-title">b — quantum hardware: qubit-count progress</h2>
+        <p class="section-sub">Physical qubits (raw hardware) vs. logical qubits (error-corrected, the unit that actually matters for Shor's algorithm). Vendor press releases; figures aren't directly comparable across architectures.</p>
+        <div class="card chart-card">
+          <div id="hardware-chart" aria-label="Physical and logical qubit counts by vendor system" role="img" style="min-height:320px"></div>
+          <div class="tooltip" id="hw-tooltip"></div>
+        </div>
+      </div>
+
+      <div style="margin-top: var(--cds-gap-xl)">
+        <h2 class="section-title">c — error correction &amp; noise-cancellation milestones</h2>
+        <p class="section-sub">2026's progress reads as steady gains in logical error rate and scale, not one breakthrough. The jump from error-corrected <i>memory</i> to error-corrected <i>computation</i> is still unfinished industry-wide.</p>
+        <div class="grid-auto" id="qec-cards"></div>
+      </div>
+
+      <div style="margin-top: var(--cds-gap-xl)">
+        <h2 class="section-title">d — qubits required to crack each curve</h2>
+        <p class="section-sub">Logical-qubit estimates for 256-bit ECDLP curves (secp256k1, used by BTC/ETH/POL/TRX/BNB/XRP-default; Ed25519/Curve25519, used by SOL/ADA) have fallen sharply since 2023 — from engineering refinements, not a hardware leap. The dashed reference line marks roughly the best logical-qubit count achieved by any single system in 2026.</p>
+        <div class="card chart-card">
+          <div id="requirements-chart" aria-label="Logical qubits required to break each cryptographic target, compared with current hardware" role="img" style="min-height:260px"></div>
+          <div class="tooltip" id="req-tooltip"></div>
+        </div>
+        <p class="meta-line" style="margin-top:8px">Gap today: best 2026 hardware reaches roughly <b id="best-logical">—</b> logical qubits in one system, versus a <b id="req-low">—</b>–<b id="req-high">—</b> logical-qubit requirement for a 256-bit ECDLP curve — over an order of magnitude short, before accounting for sustained fault-tolerant runtime.</p>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===================== SHIELDS ===================== -->
+  <section class="view" id="shields" hidden role="tabpanel" aria-labelledby="tab-btn-shields">
+    <div>
+      <h2 class="section-title">Quantum-resistance roadmaps &amp; implementation stage</h2>
+      <p class="section-sub">Every dated milestone found in each chain's own roadmap, blog, forum RFC or governance proposal, filterable by asset.</p>
+      <div class="card">
+        <div style="display:flex; gap: var(--cds-gap-sm); align-items:center; margin-bottom: var(--cds-gap-md); flex-wrap:wrap;">
+          <label for="asset-filter" style="font-size:var(--cds-font-size-caption); color:var(--color-fg-muted)">Filter by asset</label>
+          <select class="ui-select" id="asset-filter" aria-label="Filter roadmap by asset"></select>
+        </div>
+        <div class="table-wrap">
+          <table class="rmtable">
+            <thead><tr><th>Asset</th><th>Date</th><th>Status</th><th>Milestone</th><th>Source</th></tr></thead>
+            <tbody id="roadmap-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2 class="section-title">Signature scheme &amp; lead candidate, by asset</h2>
+      <div class="table-wrap card">
+        <table class="rmtable">
+          <thead><tr><th>Asset</th><th>Current scheme</th><th>Curve</th><th>Lead PQ candidate</th><th>Target window</th></tr></thead>
+          <tbody id="scheme-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <h2 class="section-title">Pending research</h2>
+      <p class="section-sub">Blockchains added with "Add blockchain" above, not yet researched and scored. Ask Claude to research these to turn them into full entries above.</p>
+      <div class="card table-wrap">
+        <table class="rmtable">
+          <thead><tr><th>Ticker</th><th>Name</th><th>Requested</th><th>Status</th></tr></thead>
+          <tbody id="pending-assets-body"></tbody>
+        </table>
+        <p class="control-note" id="pending-assets-empty" style="margin-top:8px"></p>
+      </div>
+    </div>
+  </section>
+
+  <details class="foot">
+    <summary>Methodology, caveats &amp; how to keep this current</summary>
+    <p>All figures here were gathered by web research on 2026-12-28 and entered as fixed data in this page — it cannot reach the external web itself (the sandbox it runs in blocks outside network calls), so "Request data refresh" only logs a timestamped request for Claude to act on in chat; it does not re-fetch anything live. Readiness scores (Overview) are this analyst's own 0–100 estimate, not an official metric; an independent third-party tracker (qrindex.org) is cited separately where available. Dates marked "planned" are targets stated by a project, not confirmed completions. Quantum-hardware figures are mostly vendor press releases rather than independently audited benchmarks, and physical/logical qubit counts are not directly comparable across architectures. Snapshots, pending-research requests and removed assets are saved to this page's own database and stay available on later visits, for everyone who can open it. Snapshots record the saving viewer's name, not their IP address: this sandboxed page has no way to read a visitor's IP. Each asset card has a Remove button (click twice to confirm): for a pending request it deletes the request outright; for a researched asset it only hides it from this page (the underlying research isn't lost - ask Claude to bring it back). This is a plain page, not built from the Claude Data dashboard type, specifically so it carries no "Ask Claude" / "Comment" toolbar.</p>
+  </details>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  var COLORS = ['#6a5acd','#2a9d8f','#e76f51','#457b9d','#8ac926','#c9184a','#f4a261','#588157'];
+
+  // ============ fixed research data ============
+  var ASSETS = [
+    {"id":"BTC","name":"Bitcoin","ticker":"BTC","signature_scheme":"ECDSA","curve":"secp256k1 (256-bit)","readiness_score":15,"stage":"Draft BIPs, no activation date","target_window":"Proposals targeted end of Jan 2027; no hard-fork date","lead_candidate":"ML-DSA-65 / SLH-DSA (SHRINCS) via new P2MR output type","notes":"BIP-360 (Pay-to-Merkle-Root) merged as draft Feb 2026. Separate SHRINCS (hash-based) draft BIP and an ML-DSA-65 draft exist. BIP-361 proposes a phased sunset of legacy signature types. No post-quantum BIP has been merged (not draft) as of Dec 2026. Old exposed public keys (e.g. reused addresses, P2PK) have no proposed rescue mechanism. Blockstream ran a post-quantum-signed transaction on the Liquid sidechain (Mar 2026) as an industry test, not a mainnet change.","source_name":"DefiLlama Quantum Readiness - Bitcoin","source_url":"https://defillama.com/quantum-readiness/bitcoin"},
+    {"id":"ETH","name":"Ethereum","ticker":"ETH","signature_scheme":"ECDSA (accounts) + BLS12-381 (consensus)","curve":"secp256k1 (256-bit)","readiness_score":22,"stage":"Account-abstraction strategy defined; PQ team formed","target_window":"EIP-8141 account abstraction considered for 'Hegota' fork (H2 2026); core PQ forks sequenced around 2029","lead_candidate":"ML-DSA (via ERC-4337 smart accounts), Falcon as alternate candidate","notes":"Ethereum Foundation formed a dedicated post-quantum security team in Jan 2026. Strategy is signature agility through account abstraction rather than one protocol-wide migration: any ERC-4337 account can already verify ML-DSA signatures, and prototype wallets exist on testnets, but are unaudited and not deployed on mainnet. Without a precompile, verifying one ML-DSA signature costs an estimated 8-10M gas, so a dedicated precompile and/or STARK-aggregated batching is seen as required. The post-quantum work sits inside 'The Splurge', Ethereum's least-defined roadmap phase, with no committed dates; one internal sequencing sketch lists 4 forks (PQ validator key registry, PQ precompiles, PQ attestations, PQ aggregation) landing around 2029.","source_name":"ethereum.org roadmap - Post-quantum cryptography","source_url":"https://ethereum.org/content/roadmap/security/quantum-resistance/index.md"},
+    {"id":"SOL","name":"Solana","ticker":"SOL","signature_scheme":"EdDSA (Ed25519) - not ECDSA, but same curve-discrete-log quantum exposure","curve":"Curve25519 (255-bit)","readiness_score":42,"stage":"Optional hash-based tool live; network-wide migration roadmapped","target_window":"Foundation target: 'post-quantum safe' Feb 2027; PQ consensus ('Quantumglow') by end of 2027","lead_candidate":"Falcon (FN-DSA) for new wallets; Winternitz one-time signatures already live for self-custody vaults","notes":"The Winternitz Vault (built on Blueshift) is a live, optional, hash-based one-time-signature tool that has run on Solana for 2+ years; each withdrawal burns a fresh Winternitz key, so it resists quantum key-recovery at the cost of much larger signatures. In April 2026 the Solana Foundation (with Anza and Firedancer/Jump) published a roadmap centered on Falcon for new wallets. A newer timeline on solana.com accelerates this to Feb 2027 for wallet-level PQ safety and end-2027 for a PQ consensus redesign; these dates have not been independently confirmed as met. Existing accounts and consensus signing remain Ed25519-only today.","source_name":"Solana Foundation - Accelerated post-quantum roadmap","source_url":"https://solana.com/news/solana-accelerates-post-quantum-roadmap-to-february-including-consensus"},
+    {"id":"ADA","name":"Cardano","ticker":"ADA","signature_scheme":"EdDSA (Ed25519) - not ECDSA, but same curve-discrete-log quantum exposure","curve":"Curve25519 (255-bit)","readiness_score":18,"stage":"Draft migration plan presented; no chosen scheme, no hard-fork date","target_window":"No official date; one internal IOG sequencing sketch cites minimally-complete PQ security by Dec 2027 (unconfirmed)","lead_candidate":"Falcon-512 under discussion; ML-DSA / SLH-DSA verification builtins proposed","notes":"Cardano Vision 2026 names a 'bottom-up' post-quantum cryptography framework as a research priority, without committing to a scheme or date. On Dec 3 2026, Charles Hoskinson presented a draft migration plan: new transactions would eventually need post-quantum signatures, using a 'verify old, sign new' approach so historical blocks keep validating under their original rules. CPS-0027 merged May 2026; CIP-0197 and a CIP-0206-style builtin proposal remain open/draft. Hoskinson has floated the Ouroboros Leios upgrade (possibly Q1 2027) as a vehicle to carry Falcon-512 support, but this is not an adopted roadmap item.","source_name":"Cardano Vision 2026 / cryptobriefing coverage of Dec 3 2026 migration plan","source_url":"https://cardano.org/news/2026-06-19-cardano-vision-2026/"},
+    {"id":"DOT","name":"Polkadot","ticker":"DOT","signature_scheme":"sr25519 (Schnorrkel, default) + Ed25519 + ECDSA (Ethereum-style accounts)","curve":"Ristretto/Curve25519 (sr25519, ed25519) and secp256k1 (ECDSA accounts) - all 2048-class ECDLP schemes","readiness_score":15,"stage":"Foundation roadmap published (2025); draft RFC open; nothing deployed","target_window":"No committed date on the relay chain; one promotional source claims phased rollout by 2027 but is unconfirmed by any other source","lead_candidate":"Falcon for accounts, Dilithium (ML-DSA) for validator/consensus messages","notes":"The Web3 Foundation's June 2025 forum roadmap for Polkadot and JAM proposes replacing consensus-layer and account-certification primitives with Falcon (accounts) and Dilithium (validator messages); neither is deployed on Polkadot or Kusama. A draft Fellowship RFC on hybrid post-quantum accounts opened April 13 2026 and remains open with no date. An independent quantum-readiness tracker (qrindex.org) scores Polkadot 15/100, 'Stage 2'.","source_name":"Web3 Foundation forum - PQC roadmap for Polkadot and JAM","source_url":"https://forum.polkadot.network/t/post-quantum-cryptography-roadmap-for-polkadot-and-jam/13232"},
+    {"id":"POL","name":"Polygon","ticker":"POL (MATIC)","signature_scheme":"ECDSA (EVM-compatible)","curve":"secp256k1 (256-bit)","readiness_score":48,"stage":"Live on devnet; testnet next, then mainnet hard fork","target_window":"Dated, product-by-product roadmap promised 'early 2027'; no mainnet activation date yet","lead_candidate":"ML-DSA-65 (FIPS 204) launching first, then SLH-DSA-SHA2-128s (FIPS 205), both as precompiles","notes":"On Dec 3 2026 Polygon announced native post-quantum signature verification live on its internal devnet, via two new precompiles, reporting 444 test cases and ~357M fuzz-test executions with no failures found so far. Still outstanding: gas pricing, an independent security review, and validation of the underlying crypto libraries before any activation. Rollout path: devnet -> Amoy testnet -> mainnet hard fork (no dates yet).","source_name":"Polygon Technology blog - 'How Polygon is preparing for post-quantum cryptography'","source_url":"https://polygon.technology/blog/polygon-post-quantum-readiness"},
+    {"id":"TRX","name":"Tron","ticker":"TRX","signature_scheme":"ECDSA (EVM-compatible)","curve":"secp256k1 (256-bit)","readiness_score":32,"stage":"Hybrid signatures live on testnet; mainnet target slipped to Q1 2027","target_window":"Full post-quantum solution targeted Q1 2027 (slipped from an earlier Q2/Q3 2026 testnet/mainnet plan)","lead_candidate":"Falcon-512 (FN-DSA) and Dilithium2 (ML-DSA-44), both activated together for all consensus-flow signatures","notes":"A java-tron GitHub proposal (issue #6793) defines a hybrid migration: during a transition window both the legacy ECDSA signature and a new post-quantum signature are validated simultaneously. Users must generate a new PQ account and migrate assets to it, then deprecate the old account - there is no in-place key upgrade. Quantum-resistant signatures were reported live on TRON's testnet as of Dec 2026; the most recent public statement (Dec 2026) pushes the complete solution to Q1 2027.","source_name":"java-tron GitHub issue #6793 / TokenPost coverage of Dec 2026 statement","source_url":"https://github.com/tronprotocol/java-tron/issues/6793"},
+    {"id":"BNB","name":"BNB Chain (BNB Smart Chain / BSC)","ticker":"BNB","signature_scheme":"ECDSA (EVM-compatible)","curve":"secp256k1 (256-bit)","readiness_score":30,"stage":"Four-phase roadmap (BEP-713) published; Phase 0 testnet targeted ~4-8 weeks out","target_window":"Phase 0 (dev tooling/ERC-4337 testnet) targeted ~Jan 2027; later phases (hard fork, validator keys) have no date","lead_candidate":"ML-DSA-44 tested; Phase 0 built around ERC-4337 smart accounts verifying PQ signatures","notes":"BNB Chain published BEP-713, a four-phase post-quantum roadmap, around Dec 3 2026, alongside companion proposal BEP-736 for developer PQ-signature-verification tooling. A later phase will require a hard fork to touch network communications and validator keys; no mainnet activation date has been announced for that phase. BNB Chain's own May 2026 migration report tested ML-DSA-44 and found throughput fell by roughly 39.7% with post-quantum signatures enabled.","source_name":"BNB Chain Blog - 'BNB Chain's Next Steps in Post-Quantum Security' (BEP-713)","source_url":"https://www.bnbchain.org/en/blog/bnb-chains-next-steps-in-post-quantum-security"},
+    {"id":"XRP","name":"Ripple / XRP Ledger","ticker":"XRP","signature_scheme":"ECDSA (secp256k1, default) or EdDSA (Ed25519, optional) - XRPL supports both key types","curve":"secp256k1 (256-bit) or Curve25519 (255-bit), chosen per account","readiness_score":38,"stage":"Four-phase roadmap published; PQ-only devnet test run; target accelerated to 2027","target_window":"Full transition originally targeted 2028; accelerated to 2027 (Dec 2026, after NSA advisory); no mainnet date","lead_candidate":"ML-DSA-44, drafted behind an XRPL amendment that has not been adopted","notes":"Ripple published a four-phase post-quantum roadmap on Apr 20 2026. On Dec 4 2026 Ripple's CEO said the target had been accelerated to 2027, citing NSA pressure for faster PQC adoption. A test network reportedly ran entirely on post-quantum keys on Dec 3 2026, but nothing has reached mainnet, the ML-DSA-44 implementation remains draft code behind an unadopted amendment, and the final algorithm choice is not settled.","source_name":"Ripple - 'Post-quantum readiness on the XRP Ledger' / Unchained coverage","source_url":"https://unchainedcrypto.com/ripple-unveils-four-phase-roadmap-to-make-the-xrp-ledger-quantum-resistant-by-2028/"}
+  ];
+
+  var ROADMAP = [
+    {"asset_id":"BTC","date":"2026-02-11","status":"draft","milestone":"BIP-360 (Pay-to-Merkle-Root output type) merged as draft","source_url":"https://defillama.com/quantum-readiness/bitcoin"},
+    {"asset_id":"BTC","date":"2026-03-03","status":"test","milestone":"Blockstream confirms first post-quantum-signed transaction on Liquid sidechain (not mainnet)","source_url":"https://blockstream.com/quantum"},
+    {"asset_id":"BTC","date":"2026-08-27","status":"draft","milestone":"SHRINCS (hash-based signature) draft BIP published by Blockstream researchers","source_url":"https://postquantum.com/quantum-threat-crypto/fixing-bitcoin-pqc-migration/"},
+    {"asset_id":"BTC","date":"2026-12-10","status":"draft","milestone":"BIP-361 phased legacy-signature sunset proposal circulating (Jameson Lopp et al.)","source_url":"https://defillama.com/quantum-readiness/bitcoin"},
+    {"asset_id":"BTC","date":"2027-01-31","status":"planned","milestone":"Core contributors (as individuals) intend to have draft signature-scheme + output-type proposals ready","source_url":"https://defillama.com/quantum-readiness/bitcoin"},
+    {"asset_id":"ETH","date":"2026-01-15","status":"complete","milestone":"Ethereum Foundation forms dedicated Post-Quantum security team","source_url":"https://ethereum.org/content/roadmap/security/quantum-resistance/index.md"},
+    {"asset_id":"ETH","date":"2026-08-01","status":"test","milestone":"Prototype ERC-4337 smart-account wallets using ML-DSA signatures demoed on testnets (unaudited)","source_url":"https://ethereum.org/content/roadmap/security/quantum-resistance/index.md"},
+    {"asset_id":"ETH","date":"2026-H2","status":"planned","milestone":"EIP-8141 (account abstraction) under consideration for the 'Hegota' fork","source_url":"https://btctranscripts.com/quantum-workshop/2026-08/ethereum-perspective-on-pq-cryptogrpahy"},
+    {"asset_id":"ETH","date":"2029","status":"planned","milestone":"Sketched sequence of ~4 forks: PQ validator key registry -> PQ precompiles -> PQ attestations -> PQ aggregation (strawman, not committed)","source_url":"https://arxiv.org/pdf/2512.13333"},
+    {"asset_id":"SOL","date":"2023-01-01","status":"complete","milestone":"Winternitz Vault (hash-based one-time-signature self-custody tool) live and in production use","source_url":"https://solana.com/news/solana-accelerates-post-quantum-roadmap-to-february-including-consensus"},
+    {"asset_id":"SOL","date":"2026-04-27","status":"complete","milestone":"Solana Foundation + Anza + Firedancer publish PQ roadmap centered on Falcon (FN-DSA)","source_url":"https://cryptobriefing.com/solana-quantum-readiness-roadmap/"},
+    {"asset_id":"SOL","date":"2027-02-01","status":"planned","milestone":"Target: Solana wallets 'post-quantum safe' (unconfirmed as met)","source_url":"https://solana.com/news/solana-accelerates-post-quantum-roadmap-to-february-including-consensus"},
+    {"asset_id":"SOL","date":"2027-12-31","status":"planned","milestone":"Target: 'Quantumglow' post-quantum consensus redesign","source_url":"https://solana.com/news/solana-accelerates-post-quantum-roadmap-to-february-including-consensus"},
+    {"asset_id":"ADA","date":"2026-05-12","status":"draft","milestone":"CPS-0027 (post-quantum signature approaches) merged as a problem statement","source_url":"https://cardano.org/news/2026-06-19-cardano-vision-2026/"},
+    {"asset_id":"ADA","date":"2026-06-19","status":"draft","milestone":"Cardano Vision 2026 names bottom-up PQC framework as a research priority","source_url":"https://cardano.org/news/2026-06-19-cardano-vision-2026/"},
+    {"asset_id":"ADA","date":"2026-11-28","status":"draft","milestone":"Quantova pull request opened for a post-quantum block-production signature leaf","source_url":"https://www.altcoinbuzz.io/cardano-post-quantum-roadmap-draft"},
+    {"asset_id":"ADA","date":"2026-12-03","status":"draft","milestone":"Hoskinson presents draft migration plan ('verify old, sign new'); no cutoff date set","source_url":"https://www.kriptofoni.com/en/cardano-ada-hoskinson-quantum-security-roadmap/"},
+    {"asset_id":"ADA","date":"2027-Q1","status":"planned","milestone":"Possible Ouroboros Leios upgrade floated as a vehicle for Falcon-512 (not adopted)","source_url":"https://finance.biggo.com/news/8ab076c6-99f4-4359-ba85-c3efcd15df60"},
+    {"asset_id":"DOT","date":"2025-06-01","status":"draft","milestone":"Web3 Foundation publishes PQC roadmap for Polkadot and JAM (Falcon + Dilithium)","source_url":"https://forum.polkadot.network/t/post-quantum-cryptography-roadmap-for-polkadot-and-jam/13232"},
+    {"asset_id":"DOT","date":"2026-04-13","status":"draft","milestone":"Draft Fellowship RFC on hybrid post-quantum accounts opened (still open)","source_url":"https://forum.polkadot.network/t/post-quantum-cryptography-roadmap-for-polkadot-and-jam/13232"},
+    {"asset_id":"POL","date":"2026-12-03","status":"test","milestone":"Native PQ signature verification (ML-DSA-65, SLH-DSA-SHA2-128s) live on internal devnet; 444 tests / ~357M fuzz runs","source_url":"https://polygon.technology/blog/polygon-post-quantum-readiness"},
+    {"asset_id":"POL","date":"2027-Q1","status":"planned","milestone":"Promised: dated, product-by-product post-quantum roadmap published","source_url":"https://polygon.technology/blog/polygon-post-quantum-readiness"},
+    {"asset_id":"POL","date":"TBD","status":"planned","milestone":"Amoy testnet rollout, then mainnet hard fork (no date yet)","source_url":"https://polygon.technology/blog/polygon-post-quantum-readiness"},
+    {"asset_id":"TRX","date":"2026-H1","status":"draft","milestone":"java-tron GitHub proposal (#6793): hybrid ECDSA + Falcon-512/Dilithium2 migration design published","source_url":"https://github.com/tronprotocol/java-tron/issues/6793"},
+    {"asset_id":"TRX","date":"2026-12-01","status":"test","milestone":"Quantum-resistant hybrid signatures reported live on TRON testnet","source_url":"https://www.tokenpost.com/news/technology/69053"},
+    {"asset_id":"TRX","date":"2027-Q1","status":"planned","milestone":"Target: complete post-quantum solution (slipped from earlier Q2/Q3 2026 plan; no formal governance proposal filed on that timeline)","source_url":"https://www.tokenpost.com/news/technology/69053"},
+    {"asset_id":"BNB","date":"2026-05-01","status":"test","milestone":"Internal migration report tests ML-DSA-44; cross-region throughput falls ~39.7% with PQ signatures enabled","source_url":"https://cryptobriefing.com/bnb-chain-post-quantum-security-roadmap/"},
+    {"asset_id":"BNB","date":"2026-12-03","status":"draft","milestone":"BEP-713 (four-phase PQ roadmap) and companion BEP-736 (dev tooling) published","source_url":"https://www.bnbchain.org/en/blog/bnb-chains-next-steps-in-post-quantum-security"},
+    {"asset_id":"BNB","date":"2027-01","status":"planned","milestone":"Phase 0 target: ERC-4337 smart-account PQ signature verification on testnet","source_url":"https://cryptobriefing.com/bnb-chain-post-quantum-testnet-rollout/"},
+    {"asset_id":"BNB","date":"TBD","status":"planned","milestone":"Later phase (hard fork required): validator keys, vote aggregation, cross-chain message formats - no date set","source_url":"https://zycrypto.com/bnb-chain-quantum-resistant-roadmap-four-phases/"},
+    {"asset_id":"XRP","date":"2026-04-20","status":"draft","milestone":"Ripple publishes four-phase post-quantum roadmap for XRP Ledger, targeting full transition by 2028","source_url":"https://unchainedcrypto.com/ripple-unveils-four-phase-roadmap-to-make-the-xrp-ledger-quantum-resistant-by-2028/"},
+    {"asset_id":"XRP","date":"2026-H2","status":"test","milestone":"Phase 3: candidate post-quantum signatures run alongside existing elliptic-curve signatures on Devnet","source_url":"https://www.coindesk.com/markets/2026/04/21/ripple-wants-the-xrp-ledger-to-be-quantum-proof-by-2028-here-is-its-plan"},
+    {"asset_id":"XRP","date":"2026-12-03","status":"test","milestone":"Test network reportedly runs entirely on post-quantum keys (ML-DSA-44 draft, behind an unadopted amendment)","source_url":"https://secria.me/blog/is-xrp-quantum-safe/"},
+    {"asset_id":"XRP","date":"2026-12-04","status":"draft","milestone":"Ripple CEO accelerates public target from 2028 to 2027, citing NSA advisory","source_url":"https://www.cryptotimes.io/2026/12/04/ripple-accelerates-xrp-ledger-quantum-protection-to-2027-after-nsa-advisory/"},
+    {"asset_id":"XRP","date":"2027","status":"planned","milestone":"Accelerated target: full post-quantum transition via XRPL amendment (no mainnet date yet; algorithm not finalized)","source_url":"https://www.cryptotimes.io/2026/12/04/ripple-accelerates-xrp-ledger-quantum-protection-to-2027-after-nsa-advisory/"}
+  ];
+
+  var HARDWARE = [
+    {"vendor":"Google","system":"Willow","physical_qubits":105,"logical_qubits":null,"date":"2024-12-09","milestone":"First below-threshold quantum error correction demonstration","source_url":"https://arxiv.org/pdf/2410.00917"},
+    {"vendor":"IBM","system":"Condor","physical_qubits":1121,"logical_qubits":null,"date":"2023-12-04","milestone":"Largest single superconducting chip at launch","source_url":"https://newmarketpitch.com/blogs/news/quantum-computing-ibm-ahead"},
+    {"vendor":"IBM","system":"Heron (r2)","physical_qubits":156,"logical_qubits":null,"date":"2024-01-01","milestone":"Workhorse processor line for IBM's current fleet","source_url":"https://newmarketpitch.com/blogs/news/quantum-computing-ibm-ahead"},
+    {"vendor":"IBM","system":"Nighthawk","physical_qubits":520,"logical_qubits":null,"date":"2026-01-01","milestone":"2026 architecture designed around a 520-qubit, higher-connectivity chip","source_url":"https://www.programming-helper.com/tech/quantum-computing-breakthrough-2026-ibm-google-qubit-race"},
+    {"vendor":"IBM + U. Chicago","system":"Logical-circuit demo","physical_qubits":null,"logical_qubits":70,"date":"2026-07-30","milestone":"70 logical qubits, 2,415 logical two-qubit operations; logical error rate ~10x below physical, framed as a 'quantum advantage' demonstration","source_url":"https://newsroom.ibm.com/2026-07-30-ibm-and-the-university-of-chicago-demonstrate-quantum-advantage,-establishing-trusted-quantum-computation-on-logical-circuits"},
+    {"vendor":"Atom Computing","system":"AC1000","physical_qubits":1200,"logical_qubits":null,"date":"2026-01-01","milestone":"Largest raw physical qubit count among these systems","source_url":"https://thequantuminsider.com/2026/06/05/how-many-quantum-chip-companies-are-there/"},
+    {"vendor":"Atom Computing + Microsoft + QuNorth","system":"Project Magne","physical_qubits":null,"logical_qubits":50,"date":"2026-12-31","milestone":"Targeting 50 logical qubits by late 2026","source_url":"https://thequantuminsider.com/2026/06/05/how-many-quantum-chip-companies-are-there/"},
+    {"vendor":"IonQ","system":"256-qubit chip","physical_qubits":256,"logical_qubits":null,"date":"2026-06-01","milestone":"First 256-qubit chips produced; commissioning planned H1 2027. Reported 99.99% two-qubit gate fidelity; long-range public target of 8,000 logical qubits","source_url":"https://thequantuminsider.com/2026/06/05/how-many-quantum-chip-companies-are-there/"},
+    {"vendor":"IonQ","system":"Real-time error decoder","physical_qubits":null,"logical_qubits":null,"date":"2026-10-01","milestone":"First end-to-end real-time quantum error decoder running on a standard off-the-shelf CPU, tested across hundreds of logical qubits","source_url":"https://www.ionq.com/news/ionq-demonstrates-industrys-first-end-to-end-real-time-quantum-error-decoder"},
+    {"vendor":"Quantinuum","system":"Helios","physical_qubits":null,"logical_qubits":1,"date":"2026-10-01","milestone":"99.9995% logical fidelity - about 100x better than its component physical qubits","source_url":"https://www.quantinuum.com/press-releases/quantinuum-breaks-error-correction-world-record-by-10x-validating-its-leading-path-to-fault-tolerant-quantum-computing-by-2029"},
+    {"vendor":"Quantinuum + NVIDIA","system":"Helios fault-tolerant run","physical_qubits":30,"logical_qubits":8,"date":"2026-12-01","milestone":"Fault-tolerant computation encoding 8 logical qubits in 30 physical qubits, GPU-assisted decoding","source_url":"https://www.quantinuum.com/press-releases/quantinuum-breaks-error-correction-world-record-by-10x-validating-its-leading-path-to-fault-tolerant-quantum-computing-by-2029"},
+    {"vendor":"QuEra","system":"Neutral-atom memory","physical_qubits":null,"logical_qubits":null,"date":"2026-06-01","milestone":"Reduced physical-to-logical qubit ratio to about 2:1 for quantum memory (not full computation)","source_url":"https://arxiv.org/pdf/2608.05010"}
+  ];
+
+  var REQUIREMENTS = [
+    {"target":"secp256k1 (256-bit ECDSA: BTC, ETH, POL, TRX, BNB, XRP-default)","logical_qubits_low":1193,"logical_qubits_high":2330,"source_name":"Inria/CNRS result + 'Quantum Horizon' evaluation","source_url":"https://arxiv.org/pdf/2606.14484"},
+    {"target":"Ed25519 / Curve25519 (255-bit EdDSA: SOL, ADA)","logical_qubits_low":1200,"logical_qubits_high":2300,"source_name":"Same curve-size class as secp256k1; figures extrapolated from published 256-bit ECC estimates","source_url":"https://arxiv.org/pdf/2606.14484"},
+    {"target":"RSA-3072 (comparison benchmark, not a crypto-asset algorithm)","logical_qubits_low":2043,"logical_qubits_high":2043,"source_name":"Craig Gidney (Google), 2025 resource estimate","source_url":"https://arxiv.org/pdf/2611.31585"}
+  ];
+
+  var AI_TIMELINE = [
+    {"date":"2026-01-15","actor":"Ethereum Foundation","event":"Forms a dedicated Post-Quantum security team","target":"General PQC preparedness (precautionary, not a response to a specific break)","verdict":"Official response / preparedness","source_url":"https://ethereum.org/content/roadmap/security/quantum-resistance/index.md"},
+    {"date":"2026-06-01","actor":"Anthropic Frontier Red Team","event":"Lists 'Claude reveals ECDSA curve origins' among its published research activities, with no technical writeup or methodology disclosed publicly","target":"ECDSA (curve-parameter provenance, not a key-recovery or signature-forgery attack)","verdict":"Unverified / no public technical detail - cannot be assessed as a break or near-break","source_url":"https://www.anthropic.com/research/team/frontier-red-team"},
+    {"date":"2026-07-01","actor":"Academic (CryptanalysisBench)","event":"Publishes a benchmark evaluating whether LLMs can perform cryptanalysis tasks","target":"General cryptanalysis (classical ciphers, not ECDSA specifically)","verdict":"Benchmark only; no break demonstrated","source_url":"https://arxiv.org/pdf/2607.18538"},
+    {"date":"2026-10-01","actor":"Anthropic (reported, unreleased model)","event":"Reported (via press coverage, not an Anthropic publication) to have found an attack relevant to elliptic-curve cryptography; company reportedly held back technical details","target":"ECC / ECDLP (reported, unverified in primary literature)","verdict":"Unverified rumor - no primary-source confirmation found","source_url":"https://letsdatascience.com/news/ai-found-elliptic-curve-attack-reportedly-shortens-encryptio-a9a999cf"},
+    {"date":"2026-11-30","actor":"Anthropic","event":"Publishes 4 research papers plus a Lean 4 formal proof describing an AI-assisted cryptanalytic attack on structured lattice problems","target":"Post-quantum lattice schemes (ML-KEM / ML-DSA family) - NOT ECDSA or classical ECC","verdict":"Published, peer-reviewable; targets PQC standards, not ECDSA","source_url":"https://www.nacionale.com/en/articles/what-is-cirg-cryptography-incident-review-group-21-cryptographers-aaronson-ai-statement"},
+    {"date":"2026-12-02","actor":"CIRG (Cryptography Incident Review Group, 21 cryptographers incl. Scott Aaronson)","event":"Issues initial assessment of the Anthropic lattice attack","target":"ML-KEM-512 / ML-DSA-44 (smallest NIST PQC parameter sets)","verdict":"Attack needs 'vastly more computation than the best previously known attacks'; estimated even 2^1000 quantum operations would be insufficient against the smallest standardized parameters","source_url":"https://www.nacionale.com/en/articles/what-is-cirg-cryptography-incident-review-group-21-cryptographers-aaronson-ai-statement"},
+    {"date":"2026-12-02","actor":"U.S. NSA","event":"Issues a warning after AI labs' disclosures, describing them as posing 'a significant threat to cryptographic systems' and urging accelerated migration to post-quantum encryption","target":"Cryptographic systems broadly (precautionary framing)","verdict":"Official government response / advisory","source_url":"https://www.terra.security/blog/ai-did-not-break-rsa-2048"},
+    {"date":"2026-12-04","actor":"Kaiyi Zhang (Tsinghua University)","event":"AI-assisted (OpenAI model) preprint describing a classical attack on the elliptic-curve discrete logarithm problem (ECDLP)","target":"ECDLP (classical, not quantum)","verdict":"Theoretical preprint only - author's own analysis shows it is slower than the standard index-calculus/Pollard-rho approach at today's 256-bit key sizes","source_url":"https://blog.ogwilliam.com/post/anthropic-ai-lattice-cryptanalysis-cirg-pqc-guide"},
+    {"date":"2026-12-08","actor":"Eike Kiltz (independent researcher)","event":"Publishes a related preprint, reportedly drafted largely with the help of an OpenAI model","target":"Lattice / structured cryptography analysis","verdict":"Theoretical preprint, not independently verified as a practical break","source_url":"https://blog.ogwilliam.com/post/anthropic-ai-lattice-cryptanalysis-cirg-pqc-guide"},
+    {"date":"2026-12-12","actor":"Press / community (Claude-coordinated distributed effort)","event":"Reported factoring of an 896-bit RSA challenge number using a Claude-coordinated classical compute effort","target":"RSA factoring (classical compute record, not a new AI-discovered mathematical method, and not ECDSA)","verdict":"Classical compute record; does not indicate a cryptanalytic breakthrough","source_url":"https://www.thestar.com.my/tech/tech-news/2026/12/12/how-an-encryption-breakthrough-by-ai-ignited-a-race-to-protect-the-internet"},
+    {"date":"2026-12-21","actor":"Independent fact-checks (multiple outlets)","event":"Multiple fact-check and CISO-focused articles review the full 2026 'AI broke encryption' news cycle","target":"RSA-2048, ECC, AES, PQC standards","verdict":"Consistent conclusion: no practical, confirmed break of RSA-2048, elliptic-curve cryptography (including ECDSA), AES, or the standardized PQC schemes has been published as of Dec 21 2026","source_url":"https://www.terra.security/blog/ai-did-not-break-rsa-2048"}
+  ];
+
+  // ============ live state (backed by the db capability) ============
+  var requested = [], snapshots = [], refreshLog = [], hidden = [];
+  var db = null, userCap = null;
+  var localStatus = null;
+
+  function esc(s){
+    s = (s === null || s === undefined) ? '' : String(s);
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+  function nowIso(){ return new Date().toISOString(); }
+  function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function setStatus(msg){ localStatus = msg; renderControlsStatus(); }
+  async function viewerName(){
+    try {
+      if (!userCap) return 'Unknown viewer';
+      var id = await userCap.id();
+      var ps = await userCap.profiles([id]);
+      return (ps && ps[id] && ps[id].name) || 'Unnamed viewer';
+    } catch (e) { return 'Unknown viewer'; }
+  }
+  function toPendingAsset(d){
+    return {
+      id: d.ticker, ticker: d.ticker, name: d.name, pending: true,
+      signature_scheme: 'Not yet researched', curve: '—',
+      readiness_score: null, stage: 'Pending research',
+      target_window: '—', lead_candidate: '—',
+      notes: 'Added via "Add blockchain" on ' + String(d.requested_at||'').slice(0,10) + '. Ask Claude to research this asset to replace this placeholder with real data.',
+      source_name: 'User-submitted request', source_url: ''
+    };
+  }
+  function allAssets(){
+    var hiddenIds = {};
+    hidden.forEach(function(h){ hiddenIds[h.id] = true; });
+    var merged = ASSETS.concat(requested.map(toPendingAsset));
+    return merged.filter(function(d){ return !hiddenIds[d.id]; });
+  }
+  function scoreColor(score){
+    if (score >= 45) return 'var(--color-ok)';
+    if (score >= 25) return 'var(--color-warn)';
+    return 'var(--color-bad)';
+  }
+
+  // ============ tabs ============
+  var tabs = ['overview','spears','shields'];
+  function showTab(name){
+    tabs.forEach(function(t){
+      document.getElementById(t).hidden = (t !== name);
+      document.getElementById('tab-btn-' + t).setAttribute('aria-selected', String(t === name));
+    });
+  }
+  tabs.forEach(function(t){
+    document.getElementById('tab-btn-' + t).addEventListener('click', function(){ showTab(t); });
+  });
+
+  // ============ risk-factor toggle ============
+  var riskBtns = { ai: document.getElementById('seg-ai'), quantum: document.getElementById('seg-quantum') };
+  var riskPanels = { ai: document.getElementById('risk-ai'), quantum: document.getElementById('risk-quantum') };
+  function showRisk(which){
+    Object.keys(riskPanels).forEach(function(k){
+      riskPanels[k].hidden = (k !== which);
+      riskBtns[k].setAttribute('aria-pressed', String(k === which));
+    });
+  }
+  riskBtns.ai.addEventListener('click', function(){ showRisk('ai'); });
+  riskBtns.quantum.addEventListener('click', function(){ showRisk('quantum'); });
+
+  // ============ controls: snapshot / refresh / add / delete ============
+  document.getElementById('btn-snapshot').addEventListener('click', async function(){
+    var btn = this; btn.disabled = true;
+    try {
+      var scored = allAssets().filter(function(d){ return d.readiness_score != null; });
+      if (!scored.length) { setStatus('Nothing scored yet to snapshot.'); return; }
+      if (!db) { setStatus('Saving needs database access, which this page does not have.'); return; }
+      var at = nowIso();
+      var by = await viewerName();
+      var writes = scored.map(function(d){
+        return db.doc('data/team/snapshots/' + newId()).set({ at: at, by: by, asset_id: d.id, ticker: d.ticker, score: d.readiness_score });
+      });
+      await Promise.all(writes);
+      setStatus('Snapshot saved at ' + at.slice(0,16).replace('T',' ') + ' UTC by ' + by + '.');
+    } catch (e) {
+      setStatus('Snapshot not saved: ' + (e && e.message ? e.message : 'unknown error') + '.');
+    } finally { btn.disabled = false; }
+  });
+
+  document.getElementById('btn-refresh').addEventListener('click', async function(){
+    var btn = this; btn.disabled = true;
+    try {
+      if (!db) { setStatus('Could not log the request: no database access in this view.'); return; }
+      var at = nowIso();
+      await db.doc('data/team/refresh_log/' + newId()).set({ at: at, note: 'Requested from dashboard controls' });
+      setStatus('Refresh requested at ' + at.slice(0,16).replace('T',' ') + ' UTC — ask Claude in chat to act on it.');
+    } catch (e) {
+      setStatus('Could not log the request: ' + (e && e.message ? e.message : 'unknown error') + '.');
+    } finally { btn.disabled = false; }
+  });
+
+  var addForm = document.getElementById('add-asset-form');
+  document.getElementById('btn-add-asset').addEventListener('click', function(){
+    var open = addForm.hidden;
+    addForm.hidden = !open;
+    this.setAttribute('aria-expanded', String(open));
+    if (open) document.getElementById('new-asset-ticker').focus();
+  });
+  addForm.addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    var tickerEl = document.getElementById('new-asset-ticker');
+    var nameEl = document.getElementById('new-asset-name');
+    var ticker = tickerEl.value.trim().toUpperCase();
+    var name = nameEl.value.trim();
+    if (!ticker || !name) return;
+    try {
+      if (!db) { setStatus('Could not save the request: no database access in this view.'); return; }
+      await db.doc('data/team/requested_assets/' + ticker).set({ ticker: ticker, name: name, requested_at: nowIso(), status: 'pending' });
+      setStatus(ticker + ' added — see it below as a pending-research card. Ask Claude to research it next.');
+      tickerEl.value = ''; nameEl.value = '';
+      addForm.hidden = true;
+      document.getElementById('btn-add-asset').setAttribute('aria-expanded', 'false');
+    } catch (e) {
+      setStatus('Could not save the request: ' + (e && e.message ? e.message : 'unknown error') + '.');
+    }
+  });
+
+  function wireDeleteButtons(container){
+    container.querySelectorAll('.btn-delete').forEach(function(btn){
+      btn.addEventListener('click', async function(){
+        if (btn.dataset.armed !== '1') {
+          btn.dataset.armed = '1';
+          btn.dataset.orig = btn.textContent;
+          btn.textContent = 'Confirm remove?';
+          setTimeout(function(){ if (btn.dataset.armed === '1'){ btn.dataset.armed = '0'; btn.textContent = btn.dataset.orig; } }, 4000);
+          return;
+        }
+        var id = btn.dataset.id, ticker = btn.dataset.ticker, pending = btn.dataset.pending === '1';
+        btn.disabled = true;
+        try {
+          if (!db) { setStatus('Could not remove ' + ticker + ': no database access in this view.'); return; }
+          if (pending) {
+            await db.doc('data/team/requested_assets/' + id).delete();
+            setStatus(ticker + ' removed.');
+          } else {
+            var by = await viewerName();
+            await db.doc('data/team/hidden_assets/' + id).set({ id: id, ticker: ticker, hidden_at: nowIso(), by: by });
+            setStatus(ticker + ' removed from this page. Its research stays on file; ask Claude to bring it back if you want it restored.');
+          }
+        } catch (e) {
+          setStatus('Could not remove ' + ticker + ': ' + (e && e.message ? e.message : 'unknown error') + '.');
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  // ============ render: headline / controls-status / pending-summary ============
+  function renderHeadline(){
+    var rows = ASSETS;
+    var best = rows.slice().sort(function(a,b){ return b.readiness_score - a.readiness_score; })[0];
+    var worst = rows.slice().sort(function(a,b){ return a.readiness_score - b.readiness_score; })[0];
+    document.getElementById('headline').textContent = 'Tracking post-quantum migration progress for BTC, ETH, SOL, ADA, DOT, POL, TRX, BNB and XRP (all signed with ECDSA or the closely related EdDSA over 256-bit curves), against frontier-AI cryptanalysis claims and quantum-hardware progress. ' +
+      best.ticker + ' leads readiness (' + best.readiness_score + '/100); ' + worst.ticker + ' trails (' + worst.readiness_score + '/100). No asset in scope has deployed a live post-quantum signature scheme on mainnet.';
+  }
+  function renderPendingSummary(){
+    var el = document.getElementById('pending-summary');
+    if (!requested.length) { el.textContent = ''; return; }
+    var tickers = requested.map(function(d){ return d.ticker; }).join(', ');
+    el.textContent = requested.length + ' blockchain(s) added and pending research: ' + tickers + '. They appear below as placeholder cards until researched.';
+  }
+  function renderControlsStatus(){
+    var el = document.getElementById('controls-status');
+    if (localStatus) { el.textContent = localStatus; return; }
+    if (refreshLog.length) {
+      var latest = refreshLog.slice().sort(function(a,b){ return String(b.at).localeCompare(String(a.at)); })[0];
+      el.textContent = 'Data last researched by Claude: 2026-12-28. Last refresh requested: ' + String(latest.at).slice(0,16).replace('T',' ') + ' UTC.';
+    } else {
+      el.textContent = 'Data last researched by Claude: 2026-12-28. No refresh requested yet.';
+    }
+  }
+
+  // ============ render: readiness chart ============
+  var readinessSvg = d3.select('#readiness-chart').append('svg');
+  function renderReadinessChart(){
+    var all = allAssets();
+    var svg = readinessSvg;
+    svg.selectAll('*').remove();
+    if (!all.length) return;
+    var scored = all.filter(function(d){ return d.readiness_score != null; }).sort(function(a,b){ return b.readiness_score - a.readiness_score; });
+    var pending = all.filter(function(d){ return d.readiness_score == null; });
+    var rows = scored.concat(pending);
+    var el = document.getElementById('readiness-chart');
+    var width = el.clientWidth || 600, barH = 34, gap = 14;
+    var height = rows.length * (barH + gap);
+    var margin = {top: 6, right: 90, bottom: 6, left: 88};
+    svg.attr('viewBox', '0 0 ' + width + ' ' + (height + margin.top + margin.bottom));
+    var innerW = width - margin.left - margin.right;
+    var x = d3.scaleLinear().domain([0, 100]).range([0, innerW]);
+    var gplot = svg.append('g').attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+    [0,25,50,75,100].forEach(function(v){
+      gplot.append('line').attr('class','grid-line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', 0).attr('y2', height);
+    });
+    var rowsSel = gplot.selectAll('g.row').data(rows).enter().append('g').attr('class','row')
+      .attr('transform', function(d,i){ return 'translate(0,' + (i * (barH + gap)) + ')'; });
+    rowsSel.append('text').attr('x', -10).attr('y', barH/2).attr('dy','0.32em').attr('text-anchor','end')
+      .attr('class','axis').text(function(d){ return d.ticker.split(' ')[0]; });
+    rowsSel.append('rect').attr('x',0).attr('y', barH*0.15).attr('height', barH*0.7).attr('rx', 6)
+      .style('fill', function(d,i){ return d.readiness_score == null ? 'none' : COLORS[i % COLORS.length]; })
+      .style('stroke', function(d){ return d.readiness_score == null ? 'var(--color-fg-muted)' : 'none'; })
+      .style('stroke-dasharray', function(d){ return d.readiness_score == null ? '4,3' : null; })
+      .attr('width', 0)
+      .transition().duration(500).attr('width', function(d){ return d.readiness_score == null ? 26 : x(d.readiness_score); });
+    rowsSel.append('text').attr('x', function(d){ return (d.readiness_score == null ? 26 : x(d.readiness_score)) + 8; }).attr('y', barH/2).attr('dy','0.32em')
+      .attr('class','axis').style('font-variant-numeric','tabular-nums')
+      .text(function(d){ return d.readiness_score == null ? 'pending research' : d.readiness_score; });
+  }
+
+  // ============ render: asset cards ============
+  function renderAssetCards(){
+    var el = document.getElementById('asset-cards');
+    el.innerHTML = '';
+    allAssets().forEach(function(d){
+      var card = document.createElement('div');
+      card.className = 'card asset-card';
+      var gaugeHtml = (d.readiness_score == null)
+        ? '<span class="pending-badge">Pending research</span>'
+        : '<div class="gauge-row"><div class="gauge-track"><div class="gauge-fill" style="width:' + d.readiness_score + '%; background:' + scoreColor(d.readiness_score) + '"></div></div><span class="gauge-num">' + d.readiness_score + '</span></div>';
+      var srcHtml = d.source_url
+        ? '<div class="src-link">Source: <a href="' + esc(d.source_url) + '" target="_blank" rel="noopener">' + esc(d.source_name) + '</a></div>'
+        : '<div class="src-link">' + esc(d.source_name) + '</div>';
+      card.innerHTML =
+        '<div class="asset-head"><span class="asset-ticker">' + esc(d.ticker) + '</span><span class="asset-name">' + esc(d.name) + '</span></div>' +
+        gaugeHtml +
+        '<span class="pill">' + esc(d.stage) + '</span>' +
+        '<div class="meta-line"><b>Scheme:</b> ' + esc(d.signature_scheme) + '</div>' +
+        '<div class="meta-line"><b>Lead PQ candidate:</b> ' + esc(d.lead_candidate) + '</div>' +
+        '<div class="meta-line"><b>Target window:</b> ' + esc(d.target_window) + '</div>' +
+        '<div class="notes">' + esc(d.notes) + '</div>' +
+        srcHtml +
+        '<button type="button" class="btn-delete" data-id="' + esc(d.id) + '" data-ticker="' + esc(d.ticker) + '" data-pending="' + (d.pending ? '1' : '0') + '">Remove</button>';
+      el.appendChild(card);
+    });
+    wireDeleteButtons(el);
+  }
+
+  // ============ render: snapshot select + detail ============
+  var snapshotSelectEl = document.getElementById('snapshot-select');
+  snapshotSelectEl.addEventListener('change', renderSnapshotDetail);
+  function renderSnapshotSelect(){
+    var groups = {};
+    snapshots.forEach(function(d){ groups[d.at] = { at: d.at, by: d.by || 'Unknown viewer' }; });
+    var keys = Object.keys(groups).sort().reverse();
+    var current = snapshotSelectEl.value;
+    snapshotSelectEl.innerHTML = '';
+    keys.forEach(function(at){
+      var grp = groups[at];
+      var label = String(at).slice(0,16).replace('T',' ') + ' UTC — ' + grp.by;
+      snapshotSelectEl.appendChild(new Option(label, at));
+    });
+    if (current && keys.indexOf(current) !== -1) snapshotSelectEl.value = current;
+  }
+  function renderSnapshotDetail(){
+    var el = document.getElementById('snapshot-detail');
+    el.innerHTML = '';
+    if (!snapshots.length) { document.getElementById('snapshot-empty').textContent = 'No snapshots saved yet — use "Save dated snapshot" above.'; return; }
+    document.getElementById('snapshot-empty').textContent = '';
+    var pick = snapshotSelectEl.value;
+    var rows = snapshots.filter(function(d){ return d.at === pick; }).slice().sort(function(a,b){ return (b.score||0) - (a.score||0); });
+    rows.forEach(function(d){
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + esc(d.ticker) + '</td><td style="font-variant-numeric:tabular-nums">' + esc(d.score) + '</td>';
+      el.appendChild(tr);
+    });
+  }
+
+  // ============ render: AI timeline ============
+  function verdictClass(v){
+    v = (v||'').toLowerCase();
+    if (v.indexOf('no break') !== -1 || v.indexOf('consistent conclusion') !== -1 || v.indexOf('far short') !== -1 || v.indexOf('vastly more') !== -1 || v.indexOf('official') !== -1 || v.indexOf('benchmark only') !== -1) return 'v-ok';
+    if (v.indexOf('unverified') !== -1 || v.indexOf('rumor') !== -1) return 'v-bad';
+    return 'v-warn';
+  }
+  function renderAiTimeline(){
+    var el = document.getElementById('ai-timeline');
+    el.innerHTML = '';
+    AI_TIMELINE.forEach(function(d){
+      var item = document.createElement('div');
+      item.className = 'tl-item';
+      item.innerHTML =
+        '<div class="tl-date">' + esc(d.date) + '</div>' +
+        '<div class="tl-body">' +
+          '<div class="tl-actor">' + esc(d.actor) + '</div>' +
+          '<p class="tl-event">' + esc(d.event) + '</p>' +
+          '<div class="tl-target">Target: ' + esc(d.target) + '</div>' +
+          '<div class="verdict ' + verdictClass(d.verdict) + '">' + esc(d.verdict) + '</div>' +
+          '<div class="src-link" style="margin-top:6px"><a href="' + esc(d.source_url) + '" target="_blank" rel="noopener">source</a></div>' +
+        '</div>';
+      el.appendChild(item);
+    });
+  }
+
+  // ============ render: hardware chart ============
+  var hwSvg = d3.select('#hardware-chart').append('svg');
+  var hwTooltip = document.getElementById('hw-tooltip');
+  function renderHardwareChart(){
+    var svg = hwSvg;
+    svg.selectAll('*').remove();
+    var el = document.getElementById('hardware-chart');
+    var rows = HARDWARE.filter(function(d){ return d.physical_qubits || d.logical_qubits; });
+    rows = rows.slice().sort(function(a,b){ return (b.physical_qubits||0) - (a.physical_qubits||0); });
+    var width = el.clientWidth || 700, barH = 20, gap = 18;
+    var height = rows.length * (barH*2 + gap);
+    var margin = {top: 10, right: 20, bottom: 30, left: 190};
+    var innerW = Math.max(120, width - margin.left - margin.right);
+    var maxVal = d3.max(rows, function(d){ return Math.max(d.physical_qubits||0, d.logical_qubits||0); }) || 1;
+    var x = d3.scaleLinear().domain([0, maxVal]).nice().range([0, innerW]);
+    svg.attr('viewBox', '0 0 ' + width + ' ' + (height + margin.top + margin.bottom + 50));
+    var gplot = svg.append('g').attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+    x.ticks(5).forEach(function(v){
+      gplot.append('line').attr('class','grid-line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', 0).attr('y2', height);
+      gplot.append('text').attr('class','axis').attr('x', x(v)).attr('y', height + 18).attr('text-anchor','middle').text(v >= 1000 ? (v/1000)+'k' : v);
+    });
+    var rowsSel = gplot.selectAll('g.hwrow').data(rows).enter().append('g').attr('class','hwrow')
+      .attr('transform', function(d,i){ return 'translate(0,' + (i * (barH*2 + gap)) + ')'; });
+    rowsSel.append('text').attr('x', -10).attr('y', barH).attr('dy','0.32em').attr('text-anchor','end').attr('class','axis')
+      .text(function(d){ return d.vendor + ' — ' + d.system; });
+    function bar(sel, field, yOff, color){
+      sel.append('rect').attr('x',0).attr('y', yOff).attr('height', barH-4).attr('rx',4)
+        .attr('width', 0).style('fill', color).style('cursor','default')
+        .on('mousemove', function(ev, d){
+          var val = d[field];
+          if (!val) return;
+          hwTooltip.style.opacity = 1;
+          hwTooltip.innerHTML = '<b>' + esc(d.vendor) + ' ' + esc(d.system) + '</b><br>' + (field==='physical_qubits'?'Physical':'Logical') + ' qubits: ' + val + '<br>' + esc(d.milestone);
+          var box = el.getBoundingClientRect();
+          hwTooltip.style.left = (ev.clientX - box.left + 12) + 'px';
+          hwTooltip.style.top = (ev.clientY - box.top + 12) + 'px';
+        })
+        .on('mouseleave', function(){ hwTooltip.style.opacity = 0; })
+        .transition().duration(500).attr('width', function(d){ return d[field] ? x(d[field]) : 0; });
+    }
+    bar(rowsSel, 'physical_qubits', 0, COLORS[0]);
+    bar(rowsSel, 'logical_qubits', barH-2, COLORS[1]);
+    var legend = svg.append('g').attr('transform','translate(' + margin.left + ',' + (height+margin.top+34) + ')');
+    [['Physical qubits', COLORS[0]], ['Logical qubits', COLORS[1]]].forEach(function(l,i){
+      var lg = legend.append('g').attr('transform', 'translate(' + (i*150) + ',0)');
+      lg.append('rect').attr('width',10).attr('height',10).attr('rx',2).style('fill', l[1]);
+      lg.append('text').attr('x',16).attr('y',9).attr('class','axis').text(l[0]);
+    });
+  }
+
+  // ============ render: QEC cards ============
+  function renderQecCards(){
+    var el = document.getElementById('qec-cards');
+    el.innerHTML = '';
+    HARDWARE.filter(function(d){ return /Helios|Chicago|QuEra|decoder/i.test(d.system + d.milestone); }).forEach(function(d){
+      var card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = '<div class="meta-line"><b>' + esc(d.vendor) + '</b> — ' + esc(d.date) + '</div>' +
+        '<p class="notes" style="margin-top:6px">' + esc(d.milestone) + '</p>' +
+        '<div class="src-link"><a href="' + esc(d.source_url) + '" target="_blank" rel="noopener">source</a></div>';
+      el.appendChild(card);
+    });
+  }
+
+  // ============ render: requirements chart + gap text ============
+  var reqSvg = d3.select('#requirements-chart').append('svg');
+  var reqTooltip = document.getElementById('req-tooltip');
+  function renderRequirementsChart(){
+    var svg = reqSvg;
+    svg.selectAll('*').remove();
+    var el = document.getElementById('requirements-chart');
+    var rows = REQUIREMENTS.filter(function(d){ return d.logical_qubits_high; });
+    var bestLogical = d3.max(HARDWARE, function(d){ return d.logical_qubits || 0; }) || 0;
+    var width = el.clientWidth || 600, barH = 36, gap = 20;
+    var height = rows.length * (barH + gap);
+    var margin = {top: 10, right: 70, bottom: 10, left: 230};
+    var innerW = Math.max(120, width - margin.left - margin.right);
+    var maxVal = d3.max(rows, function(d){ return d.logical_qubits_high; }) * 1.08;
+    var x = d3.scaleLinear().domain([0, maxVal]).range([0, innerW]);
+    svg.attr('viewBox', '0 0 ' + width + ' ' + (height + margin.top + margin.bottom));
+    var gplot = svg.append('g').attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+    var rowsSel = gplot.selectAll('g.reqrow').data(rows).enter().append('g').attr('class','reqrow')
+      .attr('transform', function(d,i){ return 'translate(0,' + (i*(barH+gap)) + ')'; });
+    rowsSel.append('text').attr('x',-10).attr('y', barH/2).attr('dy','0.32em').attr('text-anchor','end').attr('class','axis')
+      .each(function(d){
+        var self = d3.select(this);
+        var parts = d.target.split(' (');
+        self.text(parts[0]);
+        if (parts[1]) self.append('tspan').attr('x', -10).attr('dy','1.1em').attr('text-anchor','end').style('font-size','0.85em').text('(' + parts[1]);
+      });
+    rowsSel.append('rect').attr('x', function(d){ return x(d.logical_qubits_low||0); })
+      .attr('y', barH*0.2).attr('height', barH*0.6).attr('rx',6)
+      .attr('width', 0).style('fill', COLORS[0]).style('opacity', 0.85)
+      .on('mousemove', function(ev,d){
+        reqTooltip.style.opacity = 1;
+        reqTooltip.innerHTML = '<b>' + esc(d.target) + '</b><br>' + d.logical_qubits_low + '–' + d.logical_qubits_high + ' logical qubits<br>' + esc(d.source_name);
+        var box = el.getBoundingClientRect();
+        reqTooltip.style.left = (ev.clientX - box.left + 12) + 'px';
+        reqTooltip.style.top = (ev.clientY - box.top + 12) + 'px';
+      })
+      .on('mouseleave', function(){ reqTooltip.style.opacity = 0; })
+      .transition().duration(500)
+      .attr('width', function(d){ return Math.max(2, x(d.logical_qubits_high) - x(d.logical_qubits_low||0)); });
+    if (bestLogical > 0) {
+      gplot.append('line').attr('class','ref-line').attr('x1', x(bestLogical)).attr('x2', x(bestLogical)).attr('y1', -4).attr('y2', height);
+      gplot.append('text').attr('class','axis').attr('x', x(bestLogical)).attr('y', -8).attr('text-anchor','middle')
+        .text('best 2026 system: ~' + bestLogical + ' logical qubits');
+    }
+    document.getElementById('best-logical').textContent = bestLogical || '—';
+    var r = REQUIREMENTS.find(function(d){ return d.target.indexOf('secp256k1') === 0; });
+    document.getElementById('req-low').textContent = r ? r.logical_qubits_low : '—';
+    document.getElementById('req-high').textContent = r ? r.logical_qubits_high : '—';
+  }
+
+  // ============ render: Shields tab ============
+  var filterEl = document.getElementById('asset-filter');
+  filterEl.addEventListener('change', renderRoadmapBody);
+  function renderAssetFilter(){
+    var current = filterEl.value;
+    filterEl.innerHTML = '';
+    filterEl.appendChild(new Option('All assets', ''));
+    ASSETS.forEach(function(d){ filterEl.appendChild(new Option(d.ticker + ' — ' + d.name, d.id)); });
+    if (current) filterEl.value = current;
+  }
+  var statusColors = { complete: 'var(--color-ok)', test: 'var(--color-warn)', draft: 'var(--color-fg-muted)', planned: 'var(--color-fg-muted)' };
+  function renderRoadmapBody(){
+    var el = document.getElementById('roadmap-body');
+    var pick = filterEl.value;
+    var rows = ROADMAP.filter(function(d){ return !pick || d.asset_id === pick; })
+      .slice().sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
+    el.innerHTML = '';
+    rows.forEach(function(d){
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>' + esc(d.asset_id) + '</td>' +
+        '<td style="white-space:nowrap">' + esc(d.date) + '</td>' +
+        '<td><span class="status-chip" style="color:' + (statusColors[d.status]||'inherit') + '">' + esc(d.status) + '</span></td>' +
+        '<td>' + esc(d.milestone) + '</td>' +
+        '<td><a href="' + esc(d.source_url) + '" target="_blank" rel="noopener">source</a></td>';
+      el.appendChild(tr);
+    });
+  }
+  function renderSchemeBody(){
+    var el = document.getElementById('scheme-body');
+    el.innerHTML = '';
+    allAssets().forEach(function(d){
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>' + esc(d.ticker) + '</td>' +
+        '<td>' + esc(d.signature_scheme) + '</td>' +
+        '<td>' + esc(d.curve) + '</td>' +
+        '<td>' + esc(d.lead_candidate) + '</td>' +
+        '<td>' + esc(d.target_window) + '</td>';
+      el.appendChild(tr);
+    });
+  }
+  function renderPendingAssetsBody(){
+    var el = document.getElementById('pending-assets-body');
+    el.innerHTML = '';
+    requested.slice().sort(function(a,b){ return String(b.requested_at).localeCompare(String(a.requested_at)); }).forEach(function(d){
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + esc(d.ticker) + '</td><td>' + esc(d.name) + '</td>' +
+        '<td style="white-space:nowrap">' + esc(String(d.requested_at||'').slice(0,10)) + '</td>' +
+        '<td><span class="pending-badge">' + esc(d.status||'pending') + '</span></td>';
+      el.appendChild(tr);
+    });
+    document.getElementById('pending-assets-empty').textContent = requested.length ? '' : 'No pending requests.';
+  }
+
+  // ============ render everything that depends on live state ============
+  function renderLiveDependent(){
+    renderPendingSummary();
+    renderControlsStatus();
+    renderReadinessChart();
+    renderAssetCards();
+    renderSnapshotSelect();
+    renderSnapshotDetail();
+    renderSchemeBody();
+    renderPendingAssetsBody();
+  }
+
+  function renderStaticOnce(){
+    renderHeadline();
+    renderAiTimeline();
+    renderHardwareChart();
+    renderQecCards();
+    renderRequirementsChart();
+    renderAssetFilter();
+    renderRoadmapBody();
+  }
+
+  window.addEventListener('resize', function(){
+    renderReadinessChart();
+    renderHardwareChart();
+    renderRequirementsChart();
+  });
+
+  // ============ boot: load db/user capabilities, subscribe to live collections ============
+  renderStaticOnce();
+  renderLiveDependent();
+
+  (async function boot(){
+    try { db = (window.claude && window.claude.use) ? await window.claude.use('db') : null; } catch (e) { db = null; }
+    try { userCap = (window.claude && window.claude.use) ? await window.claude.use('user') : null; } catch (e) { userCap = null; }
+    if (!db) { setStatus('This view has no database access, so Save/Request/Add/Remove will not persist.'); return; }
+    try {
+      db.collection('data/team/requested_assets').onSnapshot(function(docs){
+        requested = (docs || []).map(function(d){ return d.data || d; });
+        renderLiveDependent();
+      });
+      db.collection('data/team/snapshots').onSnapshot(function(docs){
+        snapshots = (docs || []).map(function(d){ return d.data || d; });
+        renderLiveDependent();
+      });
+      db.collection('data/team/refresh_log').onSnapshot(function(docs){
+        refreshLog = (docs || []).map(function(d){ return d.data || d; });
+        renderControlsStatus();
+      });
+      db.collection('data/team/hidden_assets').onSnapshot(function(docs){
+        hidden = (docs || []).map(function(d){ return d.data || d; });
+        renderLiveDependent();
+      });
+    } catch (e) {
+      setStatus('Could not subscribe to saved data: ' + (e && e.message ? e.message : 'unknown error') + '.');
+    }
+  })();
+
+})();
+</script>
+</body>
+</html>
