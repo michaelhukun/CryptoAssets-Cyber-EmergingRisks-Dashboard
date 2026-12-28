@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Risk Dashboard</title>
-<meta name="claude:search" content="A risk-manager dashboard tracking whether frontier AI and quantum computing threaten ECDSA-signed crypto assets (BTC, ETH, SOL, ADA, DOT, POL, TRX, BNB, XRP). Toggle between an AI-cryptanalysis risk view and a quantum-computing risk view, or remove an asset card. Shows per-asset readiness scores and roadmaps, an AI-cryptanalysis timeline, quantum hardware qubit-count progress, and qubits needed to break each curve. Looks like a plain tabbed analyst dashboard with cards, bar charts and timelines, large tab labels, no platform chrome.">
+<meta name="claude:search" content="A risk-manager dashboard tracking whether frontier AI and quantum computing threaten ECDSA-signed crypto assets (BTC, ETH, SOL, ADA, DOT, POL, TRX, BNB, XRP). Toggle between an AI-cryptanalysis risk view and a quantum-computing risk view. Shows per-asset readiness scores and roadmaps, an AI-cryptanalysis timeline, quantum hardware qubit-count progress, and qubits needed to break each curve. Looks like a plain tabbed analyst dashboard with cards, bar charts and timelines, large tab labels, no platform chrome.">
 <style>
   :root{
     --color-fg:#2b2620; --color-fg-muted:#766b5e; --color-bg:#f6f1e9; --color-panel:#ffffff; --color-border-line:#e6dfd3;
@@ -96,26 +96,12 @@
   details.foot{ font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
   details.foot summary{ cursor:pointer; font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
 
-  .controls-bar{ display:flex; flex-wrap:wrap; gap: var(--cds-gap-sm); align-items:center; justify-content:space-between; margin-bottom: var(--cds-gap-lg); padding: var(--cds-pad-md); background: var(--color-panel); border:1px solid var(--color-border-line); border-radius: var(--cds-radius); }
-  .controls-group{ display:flex; flex-wrap:wrap; gap: var(--cds-gap-sm); align-items:center; }
-  .btn{ font-family: var(--font-sans); font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); cursor:pointer; }
-  .btn:hover{ border-color: var(--color-fg-muted); }
-  .btn:focus-visible{ outline: 2px solid var(--color-fg); outline-offset: 2px; }
-  .btn[disabled]{ opacity:.5; cursor:not-allowed; }
-  .control-note{ font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
-  .inline-form{ display:flex; flex-wrap:wrap; gap: var(--cds-gap-xs); align-items:center; }
-  .inline-form input[type="text"]{ font-family: var(--font-sans); font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); width: 110px; }
-
   .segmented{ display:inline-flex; border:1px solid var(--color-border-line); border-radius: 999px; padding: 2px; gap:2px; }
   .seg-btn{ font-family: var(--font-sans); font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); background: none; border:none; border-radius: 999px; padding: 6px 14px; cursor:pointer; }
   .seg-btn[aria-pressed="true"]{ background: var(--color-fg); color: var(--color-bg); }
   .seg-btn:focus-visible{ outline: 2px solid var(--color-fg); outline-offset: 2px; }
 
   .pending-badge{ font-size: var(--cds-font-size-caption); padding:2px 8px; border-radius:999px; background: color-mix(in srgb, var(--color-warn) 18%, transparent); color: var(--color-warn); width:fit-content; }
-
-  .btn-delete{ font-family: var(--font-sans); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); background: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 3px 10px; cursor:pointer; align-self:flex-start; }
-  .btn-delete:hover{ color: var(--color-bad); border-color: var(--color-bad); }
-  .btn-delete:focus-visible{ outline: 2px solid var(--color-fg); outline-offset: 2px; }
 
   @media (prefers-reduced-motion: reduce){ .gauge-fill{ transition:none; } }
 </style>
@@ -127,10 +113,6 @@
     <h1>ECDSA Quantum &amp; AI Cryptanalysis Risk Monitor</h1>
     <p id="headline">—</p>
     <div class="asof">Curated research snapshot, not a live feed &middot; compiled 2026-12-28 &middot; sources cited throughout &middot; plain page, no platform toolbar</div>
-  </div>
-
-  <div class="controls-bar">
-    <div class="control-note" id="controls-status">—</div>
   </div>
 
   <div class="tabs" role="tablist">
@@ -237,7 +219,7 @@
 
   <details class="foot">
     <summary>Methodology, caveats &amp; how to keep this current</summary>
-    <p>All figures here were gathered by web research on 2026-12-28 and entered as fixed data in this page — it cannot reach the external web itself (the sandbox it runs in blocks outside network calls). Readiness scores (Overview) are this analyst's own 0–100 estimate, not an official metric; an independent third-party tracker (qrindex.org) is cited separately where available. Dates marked "planned" are targets stated by a project, not confirmed completions. Quantum-hardware figures are mostly vendor press releases rather than independently audited benchmarks, and physical/logical qubit counts are not directly comparable across architectures. Removed assets are saved to this page's own database where that is available, and stay available on later visits for everyone who can open it. Each asset card has a Remove button (click twice to confirm), which hides it from this page (the underlying research isn't lost - ask Claude to bring it back). This is a plain page, not built from the Claude Data dashboard type, specifically so it carries no "Ask Claude" / "Comment" toolbar.</p>
+    <p>All figures here were gathered by web research on 2026-12-28 and entered as fixed data in this page — it cannot reach the external web itself (the sandbox it runs in blocks outside network calls). Readiness scores (Overview) are this analyst's own 0–100 estimate, not an official metric; an independent third-party tracker (qrindex.org) is cited separately where available. Dates marked "planned" are targets stated by a project, not confirmed completions. Quantum-hardware figures are mostly vendor press releases rather than independently audited benchmarks, and physical/logical qubit counts are not directly comparable across architectures. This is a plain, fully static page - no save/add/remove controls, no database - built outside the Claude Data dashboard type specifically so it carries no "Ask Claude" / "Comment" toolbar. Ask Claude in chat to update its data or add a chain.</p>
   </details>
 
 </div>
@@ -335,32 +317,14 @@
     {"date":"2026-12-21","actor":"Independent fact-checks (multiple outlets)","event":"Multiple fact-check and CISO-focused articles review the full 2026 'AI broke encryption' news cycle","target":"RSA-2048, ECC, AES, PQC standards","verdict":"Consistent conclusion: no practical, confirmed break of RSA-2048, elliptic-curve cryptography (including ECDSA), AES, or the standardized PQC schemes has been published as of Dec 21 2026","source_url":"https://www.terra.security/blog/ai-did-not-break-rsa-2048"}
   ];
 
-  // ============ live state (backed by the db capability) ============
-  var hidden = [];
-  var db = null, userCap = null;
-  var localStatus = null;
-
   function esc(s){
     s = (s === null || s === undefined) ? '' : String(s);
     var d = document.createElement('div');
     d.textContent = s;
     return d.innerHTML;
   }
-  function nowIso(){ return new Date().toISOString(); }
-  function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
-  function setStatus(msg){ localStatus = msg; renderControlsStatus(); }
-  async function viewerName(){
-    try {
-      if (!userCap) return 'Unknown viewer';
-      var id = await userCap.id();
-      var ps = await userCap.profiles([id]);
-      return (ps && ps[id] && ps[id].name) || 'Unnamed viewer';
-    } catch (e) { return 'Unknown viewer'; }
-  }
   function allAssets(){
-    var hiddenIds = {};
-    hidden.forEach(function(h){ hiddenIds[h.id] = true; });
-    return ASSETS.filter(function(d){ return !hiddenIds[d.id]; });
+    return ASSETS;
   }
   function scoreColor(score){
     if (score >= 45) return 'var(--color-ok)';
@@ -392,34 +356,7 @@
   riskBtns.ai.addEventListener('click', function(){ showRisk('ai'); });
   riskBtns.quantum.addEventListener('click', function(){ showRisk('quantum'); });
 
-  // ============ controls: delete ============
-
-  function wireDeleteButtons(container){
-    container.querySelectorAll('.btn-delete').forEach(function(btn){
-      btn.addEventListener('click', async function(){
-        if (btn.dataset.armed !== '1') {
-          btn.dataset.armed = '1';
-          btn.dataset.orig = btn.textContent;
-          btn.textContent = 'Confirm remove?';
-          setTimeout(function(){ if (btn.dataset.armed === '1'){ btn.dataset.armed = '0'; btn.textContent = btn.dataset.orig; } }, 4000);
-          return;
-        }
-        var id = btn.dataset.id, ticker = btn.dataset.ticker;
-        btn.disabled = true;
-        try {
-          if (!db) { setStatus('Could not remove ' + ticker + ': no database access in this view.'); return; }
-          var by = await viewerName();
-          await db.doc('data/team/hidden_assets/' + id).set({ id: id, ticker: ticker, hidden_at: nowIso(), by: by });
-          setStatus(ticker + ' removed from this page. Its research stays on file; ask Claude to bring it back if you want it restored.');
-        } catch (e) {
-          setStatus('Could not remove ' + ticker + ': ' + (e && e.message ? e.message : 'unknown error') + '.');
-          btn.disabled = false;
-        }
-      });
-    });
-  }
-
-  // ============ render: headline / controls-status ============
+  // ============ render: headline ============
   function renderHeadline(){
     var rows = ASSETS;
     var best = rows.slice().sort(function(a,b){ return b.readiness_score - a.readiness_score; })[0];
@@ -427,11 +364,6 @@
     document.getElementById('headline').textContent = 'Tracking post-quantum migration progress for BTC, ETH, SOL, ADA, DOT, POL, TRX, BNB and XRP (all signed with ECDSA or the closely related EdDSA over 256-bit curves), against frontier-AI cryptanalysis claims and quantum-hardware progress. ' +
       best.ticker + ' leads readiness (' + best.readiness_score + '/100); ' + worst.ticker + ' trails (' + worst.readiness_score + '/100). No asset in scope has deployed a live post-quantum signature scheme on mainnet.';
   }
-  function renderControlsStatus(){
-    var el = document.getElementById('controls-status');
-    el.textContent = localStatus || 'Data last researched by Claude: 2026-12-28.';
-  }
-
   // ============ render: readiness chart ============
   var readinessSvg = d3.select('#readiness-chart').append('svg');
   function renderReadinessChart(){
@@ -489,11 +421,9 @@
         '<div class="meta-line"><b>Lead PQ candidate:</b> ' + esc(d.lead_candidate) + '</div>' +
         '<div class="meta-line"><b>Target window:</b> ' + esc(d.target_window) + '</div>' +
         '<div class="notes">' + esc(d.notes) + '</div>' +
-        srcHtml +
-        '<button type="button" class="btn-delete" data-id="' + esc(d.id) + '" data-ticker="' + esc(d.ticker) + '">Remove</button>';
+        srcHtml;
       el.appendChild(card);
     });
-    wireDeleteButtons(el);
   }
 
   // ============ render: AI timeline ============
@@ -678,22 +608,18 @@
       el.appendChild(tr);
     });
   }
-  // ============ render everything that depends on live state ============
-  function renderLiveDependent(){
-    renderControlsStatus();
+  // ============ render everything ============
+  function renderAll(){
+    renderHeadline();
     renderReadinessChart();
     renderAssetCards();
-    renderSchemeBody();
-  }
-
-  function renderStaticOnce(){
-    renderHeadline();
     renderAiTimeline();
     renderHardwareChart();
     renderQecCards();
     renderRequirementsChart();
     renderAssetFilter();
     renderRoadmapBody();
+    renderSchemeBody();
   }
 
   window.addEventListener('resize', function(){
@@ -702,23 +628,7 @@
     renderRequirementsChart();
   });
 
-  // ============ boot: load db/user capabilities, subscribe to live collections ============
-  renderStaticOnce();
-  renderLiveDependent();
-
-  (async function boot(){
-    try { db = (window.claude && window.claude.use) ? await window.claude.use('db') : null; } catch (e) { db = null; }
-    try { userCap = (window.claude && window.claude.use) ? await window.claude.use('user') : null; } catch (e) { userCap = null; }
-    if (!db) { setStatus('This view has no database access, so Remove will not persist.'); return; }
-    try {
-      db.collection('data/team/hidden_assets').onSnapshot(function(docs){
-        hidden = (docs || []).map(function(d){ return d.data || d; });
-        renderLiveDependent();
-      });
-    } catch (e) {
-      setStatus('Could not subscribe to saved data: ' + (e && e.message ? e.message : 'unknown error') + '.');
-    }
-  })();
+  renderAll();
 
 })();
 </script>
